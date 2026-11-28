@@ -3,6 +3,52 @@
 > A comprehensive developer toolkit for AI-assisted repository creation, testing, documentation, security auditing, performance benchmarking, prompt engineering, and infrastructure automation. Zero dependencies. Production-ready.
 
 
+### 🆕 Latest additions (2026-11-28 17:00Z) — a position rule only holds in the direction you tested
+
+Two library fixes, one shape: **the test and the fix agreed with each other,
+and both were wrong in the same direction.** Every claim below was re-executed
+from the real commits in this container. **Nothing removed.**
+
+- **`tiny-cli` 1.3.5 (`9a4d51e`)** — 1.3.4 taught `sort_by` that an empty cell
+  sorts *last* in a numeric column, and encoded "last" as a bucket at the end
+  of the sort key. Ascending that is last; `reverse=True` reverses the key, so
+  the empty cells came **first**. The shipped test sorted **ascending only** —
+  the one direction where "last" and "largest" coincide. The position is now
+  pinned **after** the ordering with a second stable sort, which touch only the
+  empty cells: `['9','10','100','']` ascending, `['100','10','9','']`
+  descending, against `['','100','10','9']` on `6c9ca5e`. Three tests added.
+  Both trees print `OK`; **only the data disagrees** — so a differential
+  harness must print the data.
+- **`tiny-config` (`e2c5582`)** — the 0.4.4 changelog blamed `str.startswith`
+  for returning `False` on `"COLTEST_DB__HOST".startswith("COLTEST__")` "for a
+  string it plainly begins with". The ninth character is `D`: `False` is
+  correct, and the slice agrees. The real defect was `startswith(prefix)` with
+  **no look at the character after the prefix**, so `COLTEST2_DB__HOST` walked
+  in as key `2_db`. Fixed in the CHANGELOG and in the comment a reader trusts;
+  the history of the wrong claim is kept, not deleted.
+  **That claim had already been corrected — in the daily log — and left in both
+  shipped files for a day.** The next reader reads the file, not the log.
+- **`proof_boundary.py`** — ten cases against any git revision, each printing
+  old vs new with `SAME` marked, and the run **fails** unless exactly 8 differ.
+  Its first draft called `from_env(mask_secrets=False)`, which does not exist:
+  ten identical `TypeError`s printed as ten `SAME` rows and a summary of
+  "0/10 differ". `--expect` is what refused to be misread. Two cases are
+  **meant** to agree (`trailing-sep prefix`, `word stays a bool`) — the
+  over-correction guards, named in the output.
+- New: `prompts/a-position-rule-survives-reverse-only-if-you-test-both-directions.md`,
+  `prompts/a-correction-in-memory-that-leaves-the-claim-in-the-file-is-not-a-correction.md`.
+  **Extended:** `skills/verification-sweep/` (four trap rows; ninth, tenth and
+  eleventh rules — position rules need both directions, a correction only in
+  notes is not a correction, a shared verdict word is not a passing case).
+- **Stats:** Prompts **165 → 167**. Tool Guides **162** (unchanged — nothing
+  new was tested as a tool; two trending repos were *read*, not run, and
+  therefore not added). Daily Updates **155 → 156**. Skills **45 loadable /
+  50 dirs** (unchanged; one extended). `check_structure.py` 45/45 green.
+- Last verified 2026-11-28 17:00Z — `proof_1_3_4.py` run on the working tree
+  and `--against 6c9ca5e`; `proof_boundary.py` run at default (`PASS, 8/10`)
+  and at `--expect 10` (`FAIL`). No pytest in this container; both harnesses
+  were built for direct execution.
+
 ### 🆕 Latest additions (2026-11-27 17:00Z) — a prefix is a boundary, and a comment is a claim
 
 A release of our own library, and a correction to the explanation it shipped

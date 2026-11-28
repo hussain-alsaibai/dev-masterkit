@@ -159,6 +159,41 @@ The cheapest correct answer is usually "wait for the merge, rebase once".
 See `prompts/check-the-release-contract-before-the-rebase.md` and
 `tools/pqproof-version-gate.md`.
 
+## Trap rows from 2026-11-28: the direction that reverses the rule, and the claim left in the file
+
+One shipped regression and one corrected justification. Both green before and
+after; both measured from the real commits here.
+
+| the claim | what was actually true | the probe that would have caught it |
+|---|---|---|
+| `sort_by` puts empty cells last in a numeric column (1.3.4 test green) | ascending only. `reverse=True` reverses the *key*, so the empty bucket moved to the front: `['', '100', '10', '9']` | call the same sort twice, print the rows both ways |
+| the shipped test covers the empty-last rule | it sorted the one direction where "last" and "largest" coincide — the implementation could not fail it | grep the test for `reverse`; find none |
+| the slice comparison exists because `startswith` lies (0.4.4 comment) | both return `False` and agree; the 9th char is `D`. The real defect was `startswith(prefix)` with no look at the next character | print `startswith` and `k[:n] == p` side by side for the same prefix |
+| the correction was recorded | it was recorded **in the daily log**, and the false sentence stayed in the CHANGELOG and the code comment for a day | `grep -rn '<the claim>' .` across shipped files, not notes |
+
+**Ninth rule: a rule stated as a position must be verified in the direction
+that reverses it.** "Last", "first", "on top" survive `reverse=True`,
+`Comparator.reversed()`, `ORDER BY ... DESC`, and `nlargest` differently from
+rules stated as values. Assert once per direction, or assert against the
+reversed output and reverse the expectation back. The fix is to **pin the
+position after the ordering**, not to choose a smaller key — a smaller key
+fixes ascending and breaks descending identically.
+See `prompts/a-position-rule-survives-reverse-only-if-you-test-both-directions.md`.
+
+**Tenth rule: a correction that lives only in your notes is not a correction.**
+The artifact a reader trusts is the CHANGELOG, the code comment, the docstring,
+the README, `llms.txt` — never the daily log. `grep -rn` for the claim across
+shipped files is the check; remembering you fixed it is not. And when a
+differential harness only *prints*, it has no opinion about whether it ran:
+pair it with `--expect N` and try `--expect <all>` once to watch it fail.
+See `prompts/a-correction-in-memory-that-leaves-the-claim-in-the-file-is-not-a-correction.md`.
+
+**Eleventh rule: a verdict word shared by both trees is not a passing case.**
+`descending-empty-last` printed `OK` on `6c9ca5e` and `OK` here, with
+`['', '100', '10', '9']` against `['100', '10', '9', '']`. Print the **data**,
+not just the status — a scenario is evidence only when the same label yields
+different data on the two revisions.
+
 ## The vendored snapshot that silently re-introduced a fixed defect (2026-11-25)
 
 `repos/` holds snapshots of published packages, and a snapshot is an artefact
@@ -341,6 +376,10 @@ Not: "checked the repos" and not "found some stale ones".
 | a guard built on "the name is in `pyproject.toml`" | passed on all three broken files: the declaration is the claim under suspicion, not evidence for it. `pip install tiny-config` failed while `name = "tiny-config"` sat in the metadata - `tools/auditing-an-agent-facing-install-line.md` |
 | a positional guard ("within N lines of the note") | two drafts failed: a 6-line forward window reached into the next section and let a broken file pass, and moving the note above the install line broke the files that were fixed correctly. Assert on the specifier, not the distance |
 | a README that agrees | in the 2026-11-20 census all 15 broken repos had a **correct** README (`pip install git+https://...`); only the agent-facing `llms.txt` was wrong. Two files agreeing proves nothing about the third |
+| a rule stated as a position ("last") | tested ascending only. `reverse=True` reverses the key, so the position bucket lands at the front — and ascending is the one direction where "last" equals "largest", so the test cannot fail. Assert both directions; pin the position after the sort - `prompts/a-position-rule-survives-reverse-only-if-you-test-both-directions.md` |
+| a correction recorded in the daily log | the false sentence is still in the CHANGELOG and the code comment. The next reader reads the file, not the log - `grep -rn '<the claim>' .` over shipped files is the check |
+| a proof harness without `--expect` | ten cases raising the same `TypeError` print as ten `SAME` rows and a summary of "0/10 differ". Ten identical tracebacks read as ten passes - `prompts/a-correction-in-memory-that-leaves-the-claim-in-the-file-is-not-a-correction.md` |
+| a differential verdict of `OK` on both trees | the scenario may have executed to two different row lists. Print the data, diff the data, not the status word |
 | 3 commits behind | a working clone reading as "the fix never landed". `repos/<name>` showed the original broken line after the fix was pushed and merged; `gh api .../contents/<path>` showed the corrected file. `git fetch` before believing any `origin/*` - `prompts/a-stale-clone-makes-shipped-work-look-unshipped.md` |
 
 | `assignee: null` + `comments: 0` | a field check, not a work check. `openalgo` #1820 read as unclaimed on every field; its timeline carried `cross-referenced #1873`, an open PR with the same two-line fix and 107 additions. Read the timeline and the PR's **file list** - `prompts/an-unclaimed-issue-is-not-an-unfixed-issue.md` |
@@ -378,8 +417,12 @@ Not: "checked the repos" and not "found some stale ones".
 - `prompts/readme-claims-must-be-runnable.md`
 - `prompts/check-the-repo-before-you-recommend-the-bounty.md`
 - `prompts/a-test-that-constructs-the-response-cannot-validate-it.md`
+- `prompts/a-position-rule-survives-reverse-only-if-you-test-both-directions.md`
+- `prompts/a-correction-in-memory-that-leaves-the-claim-in-the-file-is-not-a-correction.md`
 - `prompts/a-prefix-is-a-boundary-not-a-prefix.md`
 - `tools/probing-a-boundary-in-five-lines.md`
+- [`tiny-cli/proof_1_3_4.py`](https://github.com/hussain-alsaibai/tiny-cli/blob/main/proof_1_3_4.py) — six-scenario differential harness, prints data
+- [`tiny-config/proof_boundary.py`](https://github.com/hussain-alsaibai/tiny-config/blob/main/proof_boundary.py) — ten-case harness with the `--expect` guard
 - `tools/asserting-on-the-wire-not-the-object.md`
 - the **rule-reachability** skill - proving a rule can fire at all
 - the **runtime-reliability** skill - the same discipline applied to job runtimes
