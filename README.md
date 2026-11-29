@@ -1521,14 +1521,14 @@ open skills/repo-creator/SKILL.md
 
 | Category | Count | Last Updated |
 |----------|-------|-------------|
-| Skills | 45 loadable / 50 dirs | 2026-11-26 |
-| Prompts | 164 | 2026-11-26 |
+| Skills | 45 loadable / 50 dirs | 2026-11-29 |
+| Prompts | 170 | 2026-11-29 |
 | Commands | 5 | 2026-07-23 |
-| Tool Guides | 162 | 2026-11-26 |
+| Tool Guides | 162 | 2026-11-29 |
 | Agents | 3 | 2026-07-23 |
 | Orchestrators | 1 | 2026-07-23 |
 | Scripts | 7 | 2026-11-23 |
-| Daily Updates | 154 | 2026-11-26 |
+| Daily Updates | 157 | 2026-11-29 |
 | Reports | 32 | 2026-11-10 |
 | tiny-* Ecosystem Repos | 140 | 2026-11-26 |
 | Additional hussain-alsaibai Repos | 42 | 2026-11-21 |
