@@ -194,6 +194,45 @@ See `prompts/a-correction-in-memory-that-leaves-the-claim-in-the-file-is-not-a-c
 not just the status — a scenario is evidence only when the same label yields
 different data on the two revisions.
 
+## Trap rows from 2026-11-29: the claim nothing reads, and the population that moved
+
+Five releases. Four were version claims in rendered files no build step reads.
+The fifth shipped a test that was correct in the only direction it tested.
+
+| the claim | what was actually true | the probe that would have caught it |
+|---|---|---|
+| `tiny-router` README badge says 0.9.1 | real version 0.9.6 — four releases of drift, badge never generated | one test: `pyproject` version appears in `README.md` |
+| `tiny-log` `llms.txt` says 0.5.0 | real 0.8.4; the file predated **0.7.0**, the release that made redaction fail closed — a machine reading it assumes the old permissive behaviour | assert version **and** the feature names the file lists |
+| `tiny-secret-mask` `llms.txt` says 0.2.0 with three layers | real 0.5.1 with five; nothing read the file, so nothing could disagree | `tests/test_llms_claims.py` — one assertion per declared layer |
+| "empty cells last" is tested (1.3.5) | 1.3.5 added the descending assertion; 1.3.4's test was ascending-only, the direction where the bug is invisible | already covered by the Ninth rule — the release was the fix, not a new defect |
+| `tiny-mcp-audit` grades a manifest correctly (0.3.1) | it graded four different document shapes as one, manufacturing "field missing" in three — textually identical to a real finding, plus a remediation telling the author to declare a string their `$schema` already carried | grade one document of **each** shape and diff the finding list before/after |
+| "grades improved" after the auditor fix | 3 of 8 live manifests moved (C 60 → B 76); 5 were byte-identical. The headline hid which population the fix touched | print the before/after table and name the entries that did not move |
+| a repo with 24,808 stars is a 24,808-star *project* | 1 commit. `janestreet/agent_skills` 12,241★ / 3 commits. `craft-anything` 45,463★ / 2,244 commits is the only codebase in that top four | divide by the commit count before quoting the star count |
+| 21 repos with 451★ each are 21 forks of one repo | no fork carries its own `Create ...` history. Every clone has three GitHub-generated commits with distinct SHAs, one second apart, in a 2m14s creation window; trees identical at 181 bytes | `gh api repos/OWNER/NAME/commits` — the author, not the star count |
+
+**Twelfth rule: the version in a rendered file is a claim, and nothing builds
+from it.** A badge, an `llms.txt`, a docs `index.md` — all correct on release
+day because someone typed them, all stale on the next release. One test per
+rendered file asserting against `pyproject.toml`, plus one assertion per
+feature the file names. Where the file lists features, a version-only test
+passes while the file is three layers short.
+See `prompts/the-rendered-version-is-a-claim-nothing-builds.md`.
+
+**Thirteenth rule: narrow which documents are judged, never how far the
+judging goes.** When a tool accepts several document shapes, detect the shape
+and keep the full check list per shape. The first fix returned early on "no
+`serverInfo`", which skipped the capabilities check and turned a
+declared-but-empty `"capabilities": {}` into one finding instead of two.
+Reducing false positives by skipping checks trades a loud wrong answer for a
+quiet one. See `prompts/the-auditor-that-knew-one-shape.md`.
+
+**Fourteenth rule: measure adoption by commits, and a cluster by its commit
+log.** Stars are a ranking signal, not an adoption signal; stars/commit
+separates a codebase from a published document, and both are legitimate.
+When a cluster looks synthetic, the proof is that no clone has an authored
+commit — not that the star counts match.
+See `prompts/a-star-count-is-not-a-codebase.md`.
+
 ## The vendored snapshot that silently re-introduced a fixed defect (2026-11-25)
 
 `repos/` holds snapshots of published packages, and a snapshot is an artefact
@@ -419,6 +458,9 @@ Not: "checked the repos" and not "found some stale ones".
 - `prompts/a-test-that-constructs-the-response-cannot-validate-it.md`
 - `prompts/a-position-rule-survives-reverse-only-if-you-test-both-directions.md`
 - `prompts/a-correction-in-memory-that-leaves-the-claim-in-the-file-is-not-a-correction.md`
+- `prompts/the-rendered-version-is-a-claim-nothing-builds.md`
+- `prompts/the-auditor-that-knew-one-shape.md`
+- `prompts/a-star-count-is-not-a-codebase.md`
 - `prompts/a-prefix-is-a-boundary-not-a-prefix.md`
 - `tools/probing-a-boundary-in-five-lines.md`
 - [`tiny-cli/proof_1_3_4.py`](https://github.com/hussain-alsaibai/tiny-cli/blob/main/proof_1_3_4.py) — six-scenario differential harness, prints data

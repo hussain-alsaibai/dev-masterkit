@@ -1,6 +1,6 @@
 # tiny-mcp-audit Guide
 
-**tiny-mcp-audit** — Zero-dependency static security audit for MCP server manifests. 23 checks across 8 groups, 5 severities, a 0-100 posture score with an A-F grade, and a CI-blocking gate. No network I/O, no sandbox, no imports of the audited code.
+**tiny-mcp-audit** — Zero-dependency static security audit for MCP server manifests. 28 finding codes across **10** check groups (`identity, secrets, transport, resources, tools, prompts, annotations, protocol, server_card, paths`), 5 severities, a 0-100 posture score with an A-F grade, and a CI-blocking gate. No network I/O, no sandbox, no imports of the audited code. Grades **two document formats**: a client config (`serverInfo` / `capabilities` / negotiated `protocolVersion`) and a registry `server.json` (`name` / `version` / `description` at top level, no `serverInfo`).
 
 - **Repo:** hussain-alsaibai/tiny-mcp-audit (local clone: `~/workspace/tiny-mcp-audit`)
 - **Install:** `pip install tiny-mcp-audit`
@@ -12,9 +12,13 @@
   > pip install git+https://github.com/hussain-alsaibai/tiny-mcp-audit.git
   > ```
 - **Size:** ~1 module, 0 runtime dependencies, Python 3.9+
-- **Version:** 0.2.0 (2026-10-24) — added the `protocol` check group
-- **Tests:** 84 passing
-- **Last verified:** 2026-10-24 (84/84 by test run; `tiny-mcp-skel` and `tiny-mcp-server` audited clean by hand)
+- **Version:** 0.3.1 (`2423cef`, 2026-11-29) — registry `server.json` shape awareness
+- **Tests:** 84 passing (0.2.0 count, not re-measured since; see below)
+- **Last verified:** 2026-11-29 — 0.3.1 (`2423cef`) cloned and executed in this
+  container: 127 test functions imported and called directly, **117 pass**, the
+  other 10 are the `capsys` CLI tests, which cannot run without a pytest `capsys`
+  fixture and were therefore **not measured**, not counted as passing. No pytest
+  in this container. `CURRENT_SPEC_REVISION` = `"2026-07-28"`.
 
 ## Why This Exists
 
@@ -67,9 +71,14 @@ mcp-audit *.json --checks transport,secrets # narrow the group set
 (any HIGH or worse — the default CI gate), `max_severity`, `summary`,
 `to_json()`, `to_sarif()`.
 
-## The 7 Check Groups
+## The 10 Check Groups
 
-`identity, secrets, transport, resources, tools, prompts, annotations`
+`identity, secrets, transport, resources, tools, prompts, annotations, protocol,
+server_card, paths`
+
+28 distinct finding codes in the source (`MCP001`-`MCP004`, `MCP010`-`MCP011`,
+`MCP020`-`MCP021`, `MCP030`-`MCP032`, `MCP040`-`MCP044`, `MCP050`-`MCP051`,
+`MCP060`-`MCP061`, `MCP070`-`MCP077`).
 
 Verified finding codes (from auditing `examples/risky-manifest.json`,
 2026-10-22 — score 0, grade F, 11 findings):
@@ -89,6 +98,39 @@ Verified finding codes (from auditing `examples/risky-manifest.json`,
 | low | MCP060 | tool has no `annotations` (`readOnlyHint` / `destructiveHint`) |
 
 The clean example scores 100 / grade A / 0 findings.
+
+### Which document am I auditing? (0.3.1, and the expensive mistake)
+
+The audit used to assume one shape — the client config an agent writes. A
+registry **`server.json`** is a different document: identity at the top level
+(`name` = `io.github.owner/server`, `version`, `description`, all required by
+its schema), **no** `serverInfo`, **no** `capabilities`, **no** negotiated
+version. Graded as a client config, a well-formed registry document scored
+**C / 60 with four "missing field" findings about fields that format does not
+have** — and a manufactured missing-field finding is textually identical to a
+real one.
+
+Measured on eight live 2026-11 manifests (3 moved, 5 byte-identical in grade):
+
+| manifest | before | after |
+|---|---|---|
+| `XinaTian/MROffice` `apps/mcp/server.json` | C 60 (MCP001, MCP070) | **B 76** (MCP070: stale `$schema`) |
+| `usamahz/cpu-performance-engineering` `misc/mcp/server.json` | C 60 | **B 76** |
+| `alexgaoth/awesome-reverse-engineered` `mcp/server.json` | C 60 | **B 76** |
+
+Still true after the narrowing, and each asserted:
+
+- a floating `version: "latest"` in a registry manifest is still MCP002 (high)
+- a client config with no `serverInfo` is still MCP001
+- a declared-but-empty `"capabilities": {}` is still MCP004 — the guard is
+  "this format has the field", not "never look"
+- MCP070 now separates **medium** (stale `$schema` against a stronger
+  negotiated version) from **high** (no revision claim anywhere)
+
+**Design rule taken from it:** narrow *which documents are judged*, never *how
+far the judging goes*. The first fix returned early on "no `serverInfo`" and
+skipped the capabilities check, producing one finding where there should have
+been two.
 
 ## Grading
 

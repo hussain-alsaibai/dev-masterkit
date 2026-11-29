@@ -3,6 +3,49 @@
 > A comprehensive developer toolkit for AI-assisted repository creation, testing, documentation, security auditing, performance benchmarking, prompt engineering, and infrastructure automation. Zero dependencies. Production-ready.
 
 
+### 🆕 Latest additions (2026-11-29 17:00Z) — a claim nothing reads is a decoration
+
+Five library releases; four were the same defect in four different files:
+**a version claim in a rendered file that no build step reads.**
+**Nothing removed** — one guide was five releases stale and was corrected in
+place. Every number below re-derived from the tree or a clone in this container.
+
+- **`tiny-router` 0.9.6, `tiny-log` 0.8.4, `tiny-secret-mask` 0.5.1** — README
+  badge said `0.9.1` for four releases; `tiny-log`'s `llms.txt` said `0.5.0`
+  and predated **0.7.0**, the release that made redaction fail closed;
+  `tiny-secret-mask`'s `llms.txt` described **three of five** detection layers.
+  Correct on release day because someone typed it, stale on the next release
+  because nothing read it. Each repo now tests its rendered claims against
+  `pyproject.toml`, plus **one assertion per declared layer** — a version-only
+  test passes while the file is three layers short.
+- **`tiny-mcp-audit` 0.3.1 (`2423cef`)** — the audit knew one document shape.
+  A registry `server.json` (top-level `name`/`version`/`description`, no
+  `serverInfo`, no `capabilities`, no negotiated version) scored **C/60 with
+  four findings about fields that format does not have**, plus a remediation
+  telling the author to declare a string their `$schema` already carried.
+  Measured on eight live manifests: **3 moved (C 60 → B 76), 5 byte-identical
+  in grade**. First fix returned early on "no serverInfo" and skipped the
+  capabilities check, turning a declared-but-empty `"capabilities": {}` into
+  one finding instead of two — **narrow which documents are judged, never how
+  far the judging goes.**
+- **`tiny-cli` 1.3.6** — no code change: the prose described both sort
+  directions while only one assertion had landed; the correction went into the
+  test, not the note.
+- New: `prompts/the-rendered-version-is-a-claim-nothing-builds.md`,
+  `prompts/the-auditor-that-knew-one-shape.md`,
+  `prompts/a-star-count-is-not-a-codebase.md`.
+  **Corrected in place:** `tools/tiny-mcp-audit-guide.md` (was "23 checks /
+  8 groups / 0.2.0 / Last verified 2026-10-24" → 0.3.1, 28 codes, 10 named
+  groups, two document formats). **Extended:** `skills/verification-sweep/`
+  (eight trap rows; twelfth-fourteenth rules).
+- **Stats:** Prompts **167 → 170**. Tool Guides **162** (unchanged; one
+  corrected). Daily Updates **156 → 157**. Skills **45 loadable / 51 dirs**
+  (unchanged; one extended). `check_structure.py` **45/45 loadable, 0 pending**.
+- Last verified 2026-11-29 17:00Z — `tiny-mcp-audit` 0.3.1 cloned and executed:
+  **127 test functions, 117 pass**, the 10 `capsys` CLI tests unmeasurable
+  without pytest and **not counted as passing**; `len(CHECK_NAMES)` = 10.
+  No pytest in this container.
+
 ### 🆕 Latest additions (2026-11-28 17:00Z) — a position rule only holds in the direction you tested
 
 Two library fixes, one shape: **the test and the fix agreed with each other,
