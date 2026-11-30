@@ -434,7 +434,23 @@ Not: "checked the repos" and not "found some stale ones".
 | a count that shrinks between two runs of the same query | 10,209 issues at 06:09Z, 8,838 at 07:12Z, in a market that cannot shrink. Two bands lost a page to a 403 and `break`ed the pagination loop while still reporting `incomplete_bands: []` and `market_complete: true`. Diff the **per-source** counts first; confirm with `gh api -X GET 'search/issues' -f q='...' -f per_page=1 --jq .total_count` - `prompts/a-count-that-shrinks-is-a-bug-report.md` |
 | `scored_count: 0` on a zero-pick day | it counts **post-gate survivors**, so "0 reached a score" was printed when 5 candidates had been scored and killed. Record `gate_counts` per population (scored / shortlisted / rejected_contested / rejected_stale / survived) and store `rejected_all` beside the `slice(0, 10)` display array, because a capped array is not an audit trail - `prompts/a-zero-pick-day-needs-a-receipt.md` |
 | a re-sync that named only the **code** files | the fix was in `tiny_headers_redact.py`; the same snapshot's `README.md` still said "falls back to a shallow copy" and `pip install tiny-headers-redact`, a package that 404s on PyPI. A snapshot is a *set* of claims: sync every file whose contract changed, and diff each against the live blob, not just the one you probed - `daily-updates/2026-11-25.md` §4b |
+| `gate_counts.survived_gates: 3` beside `scored_count: 0` | both were true of the pipeline at the moment each was measured - the count was taken at the competition phase and the farm gate ran after it. Neighbouring fields agreeing proves nothing; the check is **positional**: name the last gate that can change the population and assert the count is taken after it. A kill that decrements a counter without appending `{repo, reason}` is unauditable - `tools/auditing-a-pipelines-own-audit-trail.md` |
+| a `pip install` line that resolves | `pysnapdb` served **0.14.0** for five months while the repo was at 0.18.5; the README's first example raised on the published build. A workflow whose last two runs succeeded means *nobody cut a tag*, not that the pipeline is broken - `tools/cutting-a-release-that-was-never-cut.md` |
+| an install-line sweep that reports N violations | the sweep was flagging its own warnings (*"`pip install tiny-log` would fail with no matching distribution"*) and its own hedges (*"`# coming soon`"*), and 5 of 38 "fixes" were already upstream. Same-line excuse markers only; three lines up is not an excuse - `prompts/the-check-that-reports-the-fix.md` |
 | a vendored suite reported as a "snapshot-test limitation" | 16 failures were read as the snapshot's tests asserting an outdated contract. 16 was correct; the reason was not. The live regression test (`test_missing_dependency_is_loud.py`) had never been copied, so the snapshot held the *pre-fix* tests and no assertion for the fix. Fetch the upstream test list before attributing a failure to the snapshot - `gh api .../contents/tests` |
+
+## Rules added 2026-11-30 (fifteenth–eighteenth)
+
+15. **A count taken before the last gate is a number about a different
+    population.** Assert position in source, not consistency between fields.
+16. **A kill path that writes no record is not a gate.** Every rejection
+    appends `{entity, reason, flag}` to the list the report reads.
+17. **A pipeline fix ships with an equation and an over-correction guard.**
+    `sum(kills) + survived == entered`, plus a case with a non-zero correct
+    answer.
+18. **When a family shares a naming scheme, re-probe the scheme, not the
+    member.** Five collisions were reported first; the real finding was that
+    only one of the packages is published at all.
 
 ## Related
 
@@ -452,7 +468,13 @@ Not: "checked the repos" and not "found some stale ones".
 - `tools/probing-annotation-deferral.md`
 - `prompts/a-future-import-hides-the-error-the-syntax-check-accepts.md`
 - `prompts/a-gate-added-after-a-scan-has-not-been-tested-on-it.md`
-- `prompts/pypi-n…cess.md` (stored with a truncated filename in this repo)
+- `prompts/pypi-name-collision-is-a-silent-success.md` (filename corrected 2026-11-30)
+- `prompts/the-package-was-released-only-the-tag-was-not.md`
+- `prompts/the-check-that-reports-the-fix.md`
+- `prompts/a-count-taken-before-the-gate-is-a-number-about-a-different-population.md`
+- `prompts/a-star-density-reads-effort-in-both-directions.md`
+- `tools/auditing-a-pipelines-own-audit-trail.md`
+- `tools/cutting-a-release-that-was-never-cut.md`
 - `prompts/readme-claims-must-be-runnable.md`
 - `prompts/check-the-repo-before-you-recommend-the-bounty.md`
 - `prompts/a-test-that-constructs-the-response-cannot-validate-it.md`

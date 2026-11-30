@@ -133,8 +133,18 @@ names cannot be published under their current names at all. That is a naming
 decision, not a token problem.
 
 One name is already ours and has an upgrade path: **`pysnapdb` is on PyPI at
-v0.14.0 while the repo is at v0.18.0.** The other 57 names in the stack are
-free.
+v0.18.5 while the repo is at v0.18.5** (released 2026-11-30 after five months
+stale; see `tools/cutting-a-release-that-was-never-cut.md`). The other 57 names
+in the stack are free.
+
+**Corrected 2026-11-30** — this section previously read "on PyPI at v0.14.0
+while the repo is at v0.18.0" and the first line certified 5 collisions. The
+full re-check against every package name found that **only one of our Python
+packages is published at all**: `tiny-cli` on PyPI is 0.1.0 by TinyBio LLC
+(genomic tooling), `tiny-router` is 0.0.8 by a different author, every other
+`tiny-*` is a 404, and every `tiny-*` on NPM is a 2015–2019 third-party
+package. The collision was never five unlucky names, it was **the naming
+scheme**.
 
 ## The generalisation
 

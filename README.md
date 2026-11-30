@@ -3,6 +3,64 @@
 > A comprehensive developer toolkit for AI-assisted repository creation, testing, documentation, security auditing, performance benchmarking, prompt engineering, and infrastructure automation. Zero dependencies. Production-ready.
 
 
+### 🆕 Latest additions (2026-11-30 17:00Z) — a count taken before the gate is a number about a different population
+
+Four prompts, two tool guides, one skill extended, one prompt corrected in
+place. **Nothing removed.** Both findings are about a system's *own record of
+what it did*, and every number below was re-derived from the tree, a clone, or
+a clean venv in this container.
+
+- **A scan persisted `survived_gates: 3` beside `scored_count: 0`** — both true,
+  of different stages. `gate_counts` was filled at the competition phase; the
+  farm gate ran after it. The check is **positional**, not "do the fields
+  agree": name the last gate that can change the count and assert the count is
+  taken after it. Kills now append `{repo, reason, flag}` to the list the
+  report reads (they used to set `_rejectReason`, which the strip loop deleted),
+  and the invariant `contested + stale + sponsor + farm_flagged +
+  survived_gates == scored` is asserted on a live scan. The first test bound
+  itself to the live `last-scan.json`, so deleting the fix left it green; it now
+  uses a frozen fixture plus a **statement-order** check (a comment marker
+  survived a neutered loop). Two-pick over-correction guard included.
+- **`pysnapdb` 0.14.0 → 0.18.5.** PyPI served a five-month-old build whose own
+  front-page example raised `TypeError: 'module' object is not callable` (0.18.3
+  fixed it; nobody tagged). The workflow was never broken — its last two runs
+  succeeded. Two publish blockers fixed first: `examples/` missing from
+  `MANIFEST.in` (sdist shipped a guaranteed failure — the same defect 0.18.1
+  fixed for `CHANGELOG.md`) and `llms.txt` advertising 0.18.4. Old manifest →
+  sdist **2 failed**; new → **282 passed, 19 skipped**. Released `v0.18.5`,
+  run `46425014576`; clean-venv install verified. The PyPI **JSON API** lags
+  ~30s behind twine success — verify by install, not by the endpoint.
+- **Only one of our Python packages is published.** `tiny-cli` on PyPI is 0.1.0
+  by TinyBio LLC, `tiny-router` 0.0.8 by another author, every other `tiny-*` a
+  404, every `tiny-*` on NPM a 2015–2019 third party. The collision was never
+  one unlucky name; it was **the naming scheme**. Install-line sweep: 46 broken
+  lines across 38 repos → 4 legitimate reports; the checker was flagging its
+  own warnings and hedges, and 5 of the 38 were already fixed upstream (stale
+  checkouts, commits discarded). 29 READMEs normalised to `git+` — 46 `git+`,
+  0 bare-https. **Blocker:** fleet publishing needs PyPI Trusted Publishing
+  (OIDC), one web-UI action per project; API tokens in environment secrets
+  cannot be copied.
+- **Stars/commit is a density, not a score.** `l0ng-ai/openidea` at 2.3 across
+  4,580 commits is the most *worked-on* project in the cohort; prior reports
+  read only the high end ("a document"). `llm.asm` (3,967★/**39 commits**) is
+  read, not run, and therefore has no guide.
+- New: `prompts/a-count-taken-before-the-gate-is-a-number-about-a-different-population.md`,
+  `prompts/the-package-was-released-only-the-tag-was-not.md`,
+  `prompts/the-check-that-reports-the-fix.md`,
+  `prompts/a-star-density-reads-effort-in-both-directions.md`,
+  `tools/auditing-a-pipelines-own-audit-trail.md`,
+  `tools/cutting-a-release-that-was-never-cut.md`.
+  **Corrected in place:** `prompts/pypi-name-collision-is-a-silent-success.md`
+  (stale version pair and a 5-collision claim that the full re-check
+  overturned). **Extended:** `skills/verification-sweep/` (three trap rows,
+  rules 15–18; the Related list had a truncated filename, now fixed).
+- **Stats:** Prompts **170 → 174**. Tool Guides **162 → 164**. Daily Updates
+  **157 → 158**. Skills **45 loadable / 51 dirs** (unchanged; one extended).
+  `check_structure.py` **45/45 loadable, 0 pending**.
+- Last verified 2026-11-30 17:00Z — `pysnapdb` 0.18.5 installed and exercised
+  in a clean venv; scanner 20/20 suites, invariant holds on a live scan;
+  `check_structure.py` 45/45. No pytest in this container.
+
 ### 🆕 Latest additions (2026-11-29 17:00Z) — a claim nothing reads is a decoration
 
 Five library releases; four were the same defect in four different files:
@@ -1521,22 +1579,25 @@ open skills/repo-creator/SKILL.md
 
 | Category | Count | Last Updated |
 |----------|-------|-------------|
-| Skills | 45 loadable / 50 dirs | 2026-11-29 |
-| Prompts | 170 | 2026-11-29 |
+| Skills | 45 loadable / 51 dirs | 2026-11-30 |
+| Prompts | 174 | 2026-11-30 |
 | Commands | 5 | 2026-07-23 |
-| Tool Guides | 162 | 2026-11-29 |
+| Tool Guides | 164 | 2026-11-30 |
 | Agents | 3 | 2026-07-23 |
 | Orchestrators | 1 | 2026-07-23 |
 | Scripts | 7 | 2026-11-23 |
-| Daily Updates | 157 | 2026-11-29 |
+| Daily Updates | 158 | 2026-11-30 |
 | Reports | 32 | 2026-11-10 |
 | tiny-* Ecosystem Repos | 140 | 2026-11-26 |
 | Additional hussain-alsaibai Repos | 42 | 2026-11-21 |
 
-**Every row above was re-derived from the tree on 2026-11-26 18:00Z**
-(`ls prompts/*.md | wc -l` → 164, `ls tools/*.md | wc -l` → 162,
-`ls daily-updates/*.md | wc -l` → 154, `ls -d skills/*/ | wc -l` → 50,
-`ls skills/*/SKILL.md | wc -l` → 45). The table was accurate on its own
+**Every row above was re-derived from the tree on 2026-11-30 17:00Z**
+(`ls prompts/*.md | wc -l` → 174, `ls tools/*.md | wc -l` → 164,
+`ls daily-updates/*.md | wc -l` → 158, `ls -d skills/*/ | wc -l` → 51,
+`ls skills/*/SKILL.md | wc -l` → 45; `scripts/check_structure.py` →
+45 total, 45 loadable, 0 pending). The 2026-11-30 commit edits this table and
+the prose above it in the same commit, because the previous drift was exactly
+that: prose counts updated, table left standing. The table was accurate on its own
 2026-11-23 date; what failed is that the 2026-11-26 17:00Z commit edited the
 prose counts above it and left the table untouched — the "one copy of the old
 number left standing beside the correction" sibling this README already warns
