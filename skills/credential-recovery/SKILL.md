@@ -1,6 +1,7 @@
 ---
 name: credential-recovery
-description: "Recover a dead API credential from local session archives when every stored credential path returns 401. Verified 2026-10-25 with a 37-day GitHub PAT outage that blocked 29 commits."
+description: "Recover a dead API credential from local session archives when every stored credential path returns 401. Verified 2026-10-25 with a 37-day GitHub PAT outage that blocked 29 commits. Ordering rule added 2026-12-01: read the workspace .env before a known-dead env var."
+last_verified: 2026-12-01
 ---
 
 # Credential Recovery
@@ -165,3 +166,61 @@ git -C <repo> status -sb | head -1   # must show no ahead/behind
 - Push of 29 previously-unpushed commits succeeded the same day.
 
 See also `prompts/recover-dead-github-credential.md`.
+
+---
+
+## Step 0 — Order the candidates before you validate them (2026-12-01)
+
+Validation makes a lookup **correct**. Ordering makes it **cheap**. A lookup that
+validates every candidate but *leads* with one that is known dead pays a
+guaranteed 401 round-trip on every run, and that 401 reads like the bug.
+
+Two fixes, and they are not the same fix:
+
+| the script does… | the fix |
+|---|---|
+| validates candidates in order (API client, `fetch`-based) | read the workspace `.env` **first**, keep the env var as a later candidate |
+| shells out to a tool with its own keyring (`gh`, `git`) | **delete** the stale env var for the child, so the keyring is not shadowed |
+
+Applying `.env`-first to the second row is wrong: it puts a token into the
+environment of a child that does not want one. `repo_health_check.js` deletes
+`process.env.GitHUB_PAT` outright for exactly this reason.
+
+### A host env var beats the config, and survives a restart
+
+`applyConfigEnvVars` skips any key whose host env value is already set:
+
+```js
+if (process.env[k]?.trim() && publishedEnv.get(envSnapshotKey(k)) !== v) continue;
+```
+
+So `openclaw.json` holding a perfectly good value does **not** put it in the
+process. Read the process, not the config:
+
+```bash
+tr '\0' '\n' < /proc/<pid>/environ | grep '^GitHUB_PAT=' | awk '{print length($0)}'
+# 93 -> github_pat_ (dead)   40 -> ghp_ (works)
+```
+
+A restart re-reads the same host env. It cannot fix a shadow.
+
+### Prove it with a source test
+
+The defect is an **ordering property of a candidate list**, so the test is a
+source test, not a functional one:
+
+- assert the `.env` read appears **before** `push(process.env.GitHUB_PAT)`;
+- assert the env var is **still** a candidate (a rotated credential must revive);
+- assert every sibling script does the same — `test-credential-order.js` failed
+  on `reverify.js` the first time it ran, which is how the scope of the bug was
+  known.
+
+**Enumerate consumers** (`grep -rl GitHUB_PAT`) rather than reading the file that
+already got fixed. 2026-12-01 audit: 4 scripts validated-and-led-with-dead, 1
+never validated, 2 already correct for different reasons.
+
+See also `prompts/a-host-env-shadow-survives-a-restart.md`.
+
+**Last verified:** 2026-12-01 — fix landed in `scanner.js`, `reverify.js`,
+`daily-accountability-check.js` (both copies) and `repo-health-sweep.mjs`;
+`test-credential-order.js` green; scanner authenticated as user 261726991.

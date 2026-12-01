@@ -1,6 +1,7 @@
 ---
 name: bounty-scanner
 description: Scan GitHub for official cash bounty and non-cash contributor-task issues, score them 0-100, and auto-reject scam patterns before ranking targets. Use when hunting for paid or mergeable open-source issues to work on, or when checking whether the bounty market is real or saturated.
+last_verified: 2026-12-01
 ---
 
 # Bounty Scanner
@@ -641,3 +642,67 @@ established ground truth.
 
 All 19 scanner suites green on 2026-11-23 (151 checks). Last verified
 2026-11-23 07:52Z.
+
+---
+
+## 2026-12-01: a working credential creates the rate-limit failure it was hiding
+
+Fixing the credential (see `skills/credential-recovery/SKILL.md`, Step 0) changed
+the failure mode rather than removing it. Both changes are correct; both are
+visible in the log.
+
+### Anonymous → authenticated search quota
+
+| | anonymous | authenticated |
+|---|---|---|
+| core requests | 60/hr | 5000/hr |
+| **search** requests | **10/min** | **30/min** |
+| can it trip a rate limit? | effectively no | yes |
+
+`GET /rate_limit` is the check: `core 5000/4945, search 30/30,
+graphql 5000/5000`. **`search` is the only number a scan budget cares about** —
+a scan that looks like it has 5000 requests actually stalls after ~30 searches.
+
+### The pacing constant had been tuned during the outage
+
+```js
+return tokenIsValid(getToken()) ? 2.6 : 7;   // was 2.2
+```
+
+2.2s ≈ 27 searches/minute was written while every query ran **anonymous** at
+10/min, where it was generous. Under the authenticated quota the floor is
+`60/30 = 2s` of gap between requests, and request time rides on top of the
+sleep, so 2.2 tripped both limits. The comment above the function now states the
+arithmetic; the test asserts the source mentions "30 requests per minute".
+
+### Two limits, two backoffs
+
+| limit | message | backoff |
+|---|---|---|
+| primary | `API rate limit exceeded for user ID …` | 65s (the reset window) |
+| **secondary** | `You have exceeded a secondary rate limit` | **180s** |
+
+The secondary limit is a sliding window over a **burst**, not a per-minute
+budget — 65s is not enough, GitHub says "wait a few minutes". Detect it by
+**message** (`/secondary rate limit/i`) and check it **before** the primary
+branch.
+
+### The lost band is reported, not hidden
+
+```
+[CAP] PAGE LOST (page 1): label:$2K - those issues are NOT in this scan
+```
+
+`incomplete_bands` is populated and `market_complete` goes false. This is the
+whole point: a scan that lost a page says so, instead of reading as "the market
+has no $2K bounties". **Two scans of the same market may legitimately disagree —
+the count is a property of the read, not of the market.** The 2026-11-30 scan
+read `label:$2K` as 23 issues; the 2026-12-01 run read 23 and lost page 1 of the
+same band to the limit.
+
+**Rule: when a fix changes which regime the code runs in, re-check every
+constant that regime selects.** See
+`prompts/a-constant-tuned-for-the-bug-it-was-hiding.md`.
+
+**Last verified:** 2026-12-01 — authenticated scan, search quota observed at
+30/min, secondary limit reached and backed off 180s, page-loss line emitted.

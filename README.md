@@ -3,6 +3,86 @@
 > A comprehensive developer toolkit for AI-assisted repository creation, testing, documentation, security auditing, performance benchmarking, prompt engineering, and infrastructure automation. Zero dependencies. Production-ready.
 
 
+### 🆕 Latest additions (2026-12-01 17:00Z) — a fix that changed the regime invalidated the constants
+
+Six prompts, three tool guides, two skills extended. **Nothing removed.**
+Every finding today came from something that was *already believed fixed*, and
+each one was a second claim nobody had checked: the credential fix was correct
+and its **order** was wrong; the order fix **created** a rate limit the bug had
+made unreachable; a cron error named a remedy its payload kind forbade; a
+contract "reverted" on five getters because the selectors were SHA-256.
+
+- **A working credential created the failure mode it was hiding.** Anonymous
+  access (60 req/hr) could not rate-limit, so the dead token masked the
+  **authenticated search quota of 30 requests/minute**. The pacing constant
+  `tokenIsValid() ? 2.2 : 7` had been measured while every query ran anonymous;
+  under the real quota the floor is `60/30 = 2s` *between* requests, so 2.2s
+  still issued ~27/min and tripped both the primary limit and the **secondary
+  burst** limit. Now 2.6s with the arithmetic in the source and a
+  message-based 180s backoff (`/secondary rate limit/i`) checked before the
+  primary branch.
+- **A host env var beats the config, and survives a restart.** The gateway held
+  a working 40-char token in `openclaw.json`; the process saw the container's
+  93-char dead one, because `applyConfigEnvVars` skips any key whose host value
+  is already set. Measured with `/proc/<pid>/environ` on PID 1, the gateway, and
+  the running scanner. The audit that followed **enumerated consumers**: four
+  scripts validated-and-led-with-dead → read the `.env` first; one
+  (`repo_health_check.js`) **deletes** the var because it drives `gh`, whose
+  keyring a stale var shadows — the same-looking defect with the opposite
+  correct fix. Proven by a **source** test (ordering property), which failed on
+  `reverify.js` the first time it ran.
+- **A payload kind can make a credential error unfixable.** A `systemEvent` cron
+  job was auto-disabled after 10 failures whose message named a remedy the CLI
+  rejected three ways; the gateway's binding capture returns early unless
+  `payload.kind === 'agentTurn'`. Converted the payload **twice** (the first
+  edit is what changes the kind). Proof from `cron_run_receipts` — `ok`, 25
+  minutes of work vs 13–18 second failures — not from a test run, which cannot
+  execute from inside the session the job targets.
+- **A selector is keccak256.** `sha256('totalSupply()')` = `0xa368022e` vs
+  `keccak` = `0x18160ddd`. A healthy 4,541-byte contract answered every probe
+  with "no such function"; the dispatch table had contained the right selector
+  all along. The guard is to call one function whose success is not in doubt
+  **first**. Same day: a deploy block recovered by binary searching
+  `eth_getCode` (38195726 → 2026-02-28 00:30:01 UTC) and a constructor mint by
+  one filtered `eth_getLogs`.
+- **"Pick N items" is not "call pick N times".** Three uniform samples with
+  replacement from 8 items repeats ~34% of the time; measured **75/200** runs on
+  the real generator, with one fact published at position 1 and 3. Shuffle a
+  copy and slice → **0/200**.
+- **A full tmpfs breaks every command and blames none of them.** `df -h /` read
+  82% with 16G free while `/tmp` was a **100% full 512M tmpfs**. Hung CLIs, a
+  failed log append, `memory pressure: level=critical` and
+  `System event queue is full (20 pending)` were one filesystem; prune →
+  55M used, 11%.
+- **1.9G of pre-startup-migration snapshots** deleted after three checks
+  (`lsof` empty, `pragma quick_check ok`, live DB 79 tables vs 75), keeping
+  anything under 24 hours old and naming the live DB in a NEVER TOUCH list even
+  though the glob cannot match it.
+- **"3 unpushed commits" was a tracking ref pointing at `upstream/main`** while
+  the commits were the `origin` branch's HEAD. `git ls-remote` is the authority;
+  `@{u}` is a property of the branch's configuration. A probe that cannot run
+  (`no upstream configured`) is not evidence of unpublished work.
+- New: `prompts/a-constant-tuned-for-the-bug-it-was-hiding.md`,
+  `prompts/a-host-env-shadow-survives-a-restart.md`,
+  `prompts/a-payload-kind-can-make-a-credential-error-unfixable.md`,
+  `prompts/a-selector-is-keccak256-and-one-known-good-call.md`,
+  `prompts/a-tracking-ref-that-points-elsewhere.md`,
+  `prompts/pick-n-items-is-not-call-pick-n-times.md`,
+  `tools/a-full-tmpfs-breaks-every-command.md`,
+  `tools/pruning-snapshots-a-migration-runner-never-deletes.md`,
+  `tools/verifying-a-deployment-from-the-chain-alone.md`.
+  **Extended:** `skills/credential-recovery/` (Step 0 — order before validate,
+  host-env shadow, source-test shape), `skills/bounty-scanner/` (authenticated
+  search quota, re-tuned pacing, two backoffs, reported page loss).
+- **Stats:** Prompts **174 → 180**. Tool Guides **164 → 167**. Daily Updates
+  **158 → 159**. Skills **45 loadable / 50 dirs** (unchanged; two extended;
+  the earlier "51 dirs" counted the pending-backlog file as a skill).
+  `check_structure.py` **45/45 loadable, 0 pending**.
+- Last verified 2026-12-01 17:00Z — token fixes green in
+  `test-credential-order.js`; scanner authenticated as user 261726991 with
+  `search 30/30` observed; fixed cron receipt `status ok`;
+  `check_structure.py` 45/45.
+
 ### 🆕 Latest additions (2026-11-30 17:00Z) — a count taken before the gate is a number about a different population
 
 Four prompts, two tool guides, one skill extended, one prompt corrected in
