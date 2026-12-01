@@ -167,13 +167,21 @@ function credentialCandidates() {
     out.push({ label, token: tok });
   };
 
-  add('process.env.GitHUB_PAT', process.env.GitHUB_PAT);
-
+  // 2026-12-01: the container env var `GitHUB_PAT` is a DEAD fine-grained
+  // token (93 chars, `github_pat_...`, HTTP 401); the WORKING credential
+  // (40 chars, `ghp_...`) lives under the SAME name in the workspace .env.
+  // The gateway's env.vars holds the working one but does not override a host
+  // env var that is already set, so the container's dead value is what every
+  // run gets. Read the .env FIRST so the first candidate authenticates and
+  // the run does not pay a guaranteed 401 round-trip. The env var stays in
+  // the list, de-duplicated, so a rotated credential still revives.
   try {
     const envFile = path.join(process.env.HOME, '.openclaw', 'workspace', '.env');
     const m = fs.readFileSync(envFile, 'utf8').match(/^GitHUB_PAT=(.*)$/m);
     if (m) add('workspace .env', m[1].replace(/^["']|["']$/g, ''));
   } catch (e) { /* optional source */ }
+
+  add('process.env.GitHUB_PAT', process.env.GitHUB_PAT);
 
   try {
     const cred = fs.readFileSync(path.join(process.env.HOME, '.git-credentials'), 'utf8');
