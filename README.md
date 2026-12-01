@@ -2445,6 +2445,7 @@ Production-tested tools and libraries built by this team:
 | [Plugin Install Guide](tools/plugin-install-guide.md) | OpenClaw plugin management | 2026-07-02 |
 | [SnapDB Guide](tools/snapdb-guide.md) | Ultra-lightweight in-memory DB (v0.3.1) | 2026-07-02 |
 | [snapdb-cli Guide](tools/snapdb-cli-guide.md) | SnapDB CLI — init, insert, export, benchmark, watch | 2026-08-10 |
+| [tiny-a11y Guide](tools/tiny-a11y-guide.md) | Accessibility checks driven by PERSONAS — every finding names what it breaks for a specific person | 2026-12-01 |
 | [tiny-config Guide](tools/tiny-config-guide.md) | Layered config loader (JSON/YAML/INI/.env/CLI) | 2026-07-02 |
 | [tiny-cli Guide](tools/tiny-cli-guide.md) | Click-style CLI builder with NO_COLOR | 2026-07-02 |
 | [tiny-log Guide](tools/tiny-log-guide.md) | Structured evidence logs and agent audit bundles | 2026-07-15 |
