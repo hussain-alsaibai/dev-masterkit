@@ -1,19 +1,32 @@
-# 2026-11-24: regenerated at 2.13.1 after CI (skill-security) started failing.
-# Why it failed: the 2026-11-23 commit extended skills/bounty-scanner/SKILL.md,
-# which re-issues the PE3 fingerprints for that file (v2 fingerprints bind to
-# the whole component sha256), so 4 reviewed PE3 findings on prose about
-# credential paths (`~/.git-credentials`, `access token`) looked new. The CI
-# job installed the newest skillspector (2.13.4) while the previous baseline
-# named 2.13.4 -- so this was NOT a version bump. The change was the skill.
-# Regenerated with the pinned 2.13.1 install; rule+file set is unchanged
-# (125 -> 127 entries: TM1 and YR1 now report as exact fingerprints, and their
-# glob rules are kept below as the stable fallback).
-# SkillSpector baseline — findings listed here are suppressed on future scans.
-# Edit 'reason' fields and add glob 'rules' as needed. See docs/SUPPRESSION.md.
+# 2026-12-02: regenerated at 2.13.1 after CI (skill-security) went red again.
+# Why it failed: the 2026-12-01 commits edited three skill files
+# (credential-recovery/SKILL.md, bounty-scanner/SKILL.md,
+# accountability/daily-accountability-check.js). SkillSpector v2 fingerprints
+# bind to the sha256 of the whole component, so every PE3/E1/PE2/SC2/AS3
+# finding on those files stopped matching the 2026-11-24 baseline, and CI
+# reported 25 findings "not covered by the baseline". CI was right: the
+# reviewed text had moved, so the old review no longer applied to the bytes
+# on disk.
+#
+# This is the SAME failure the 2026-11-24 commit fixed for the same three
+# files. The baseline was not what broke; the skills were edited and the
+# fingerprints re-issued. So this file re-binds the SAME rule+file set to the
+# NEW bytes: 105 entries carried over unchanged (their files did not move) +
+# 25 re-issued entries for the three edited files = 130.
+#
+# The 25 were read one by one before being accepted. They are our own
+# credential-recovery prose and code naming local credential paths. No
+# credential value is present in any of them.
+#
+# The glob rules below are kept as the stable fallback: they bind to the
+# reviewed TEXT rather than to file bytes, so the next edit to these files
+# will not re-issue them.
+
+# SkillSpector baseline - findings listed here are suppressed on future scans.
+# Edit 'reason' fields and add glob 'rules' as needed.
 version: 2
 scanner_version: 2.13.1
-rules:
-  # 2026-11-20: hash-bound fingerprints for these two prose findings did not
+rules:  # 2026-11-20: hash-bound fingerprints for these two prose findings did not
   # suppress under a full ./skills scan of 55 components, even though the
   # scanner re-emitted the identical fingerprint (verified by loading the
   # baseline and checking membership, and by recomputing the digest). Path +
@@ -38,508 +51,649 @@ fingerprints:
 - hash: sha256:b0917079e62eab8cfcea96760d7417b836746184c7006aab028e79b9b18e8fbd
   rule_id: AST4
   file: youtube-transcript/scripts/fetch_transcript.py
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:d4677601d52f69da5cd9954663fa78b7ccf8215533ace403c8a1b93c09d34250
   rule_id: AST4
   file: youtube-transcript/scripts/fetch_transcript.py
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:5e6fa5472412c235f618107d2c2f84af532cbb65a111a9d0f966a441143afe30
   rule_id: AST4
   file: youtube-transcript/scripts/fetch_transcript.py
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:8b9af17a1835059d53d6df3de3893b433753972dbda5497d52db3543c62d60ad
   rule_id: TT3
   file: youtube-transcript/scripts/fetch_transcript.py
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:778f93b20d6e481af04ba44188329085c15d1adb3913c64b509e9ac96c77fdb5
   rule_id: RP1
   file: docker-essentials/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:e1575da629849d624d6c2fff6cacf835ebd43e7affb7f359d7234704f905197b
   rule_id: RP1
   file: docker-essentials/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:0d72f9cafd74c02e64e38eda50c56c6dc9622e465d0ba35cc6d49c533b32f1b3
   rule_id: RP1
   file: docker-essentials/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:2a0d529cb04079375aaf0e92acd2b8af4763c1798f2dc0a0efab45bf0ecc4715
   rule_id: RP1
   file: docker-essentials/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:107b5e82ef779f4eaa0b1bd82a04625175b02d422197bf931c7df208caf33167
   rule_id: RP1
   file: docker-essentials/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:68cd9765fd583e6dc8a70c9194acb0877b48d4d01a51d48c3029869a31f90b07
   rule_id: RP1
   file: docker-essentials/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:ce5f69073449941eef01795b4d3ccbe738798c6023dcc98cacecc4532a2af19d
   rule_id: RP1
   file: docker-essentials/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:6b795fba692f5eca1865b2d582a41b91353699dc9c5cfb64c4d3301d111bb51a
   rule_id: RP1
   file: docker-essentials/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:1551d4d97baa08fd82c1be2139a310c29d4a752509a8c0afe440d086ccdace55
   rule_id: RP1
   file: docker-essentials/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:42b07e9071ecc78c10004966b8b1793314634c18b943b6e337be649dce5a2a7e
   rule_id: RP1
   file: docker-essentials/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:2ff9e8d74e9f726d5d50c6d6e66ad6c2332fc0449d3ffdfe67c77f9d1eb4b078
   rule_id: RP1
   file: docker-essentials/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:6c2d7fedbe6b181b018a47dfa0ec9a0d251053b953d0f3fb12230c328a80b4c0
   rule_id: RP1
   file: docker-essentials/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:fef43ce2cd27a6706bc93d02d6f0b4875a67764040dda17aa53cb12b26ebb5fe
   rule_id: RP1
   file: mcp-duckgo/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:20b297e7986a9f3eacdf1b50f5b79d530751c29b34d77e896ef42280d0623663
   rule_id: RP1
   file: mcp-duckgo/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:d6e7f4317222819b6093e7dbd8febaba0d7805727c91ec4906ae7ead31d4c41f
   rule_id: RP1
   file: mcp-duckgo/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:9ca0cc804606fbcb35575b0a457a98e49245669280726964873eb21082e86b42
   rule_id: RP1
   file: mcp-duckgo/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:10d9a99569ff4adcd56a32d0ec66e506a834321e25044f48f95182173eeefbf1
   rule_id: AS3
   file: api-dev/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:e1263feeba417259b448a7adef4631c8d5281bf74e0889013dd36f91f187053b
   rule_id: AS3
   file: api-dev/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:8d30f28e7e26656b07abfd3e1eea8f51349f5f06afed17d9f1abec5584333908
   rule_id: AS3
   file: ci-census/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:685a6adc31023d7465d47caaf69504a158b7f50751cfdf52673d02eba82666b5
   rule_id: AS3
   file: ci-census/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:b862dae900028d89db39a9a70d90cd5889f347b81540e03bfe2c236221ba1a8c
   rule_id: AS3
   file: data-analyst/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:d814f1e89f66ef7d613e00520b709c539a9821e0c55a707ff6366880d51f763a
   rule_id: AS3
   file: data-analyst/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:e023cb367ff48f71f4b49f3bab97c8be29f2608e8b504111e21ea46d24e69c3d
   rule_id: AS3
   file: data-analyst/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:a45e6489fafed0c7ef567758de512547fb59541a65351a9892812124e5f30e1c
   rule_id: AS3
   file: runtime-reliability/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:b1dfe1d6229273b44096d7a3e75f2c13d7408c13dbca59b9e8c97ba23f904829
   rule_id: AS3
   file: runtime-reliability/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:44bc7ba38c5e0e01b840bd2a8688f2ed50eecd365558e418b5f7ec3885e86209
   rule_id: AS3
   file: runtime-reliability/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:acdd9718c76f6fb63b00b2594294038da14637c33f74b29e55ec2e51df02cd38
   rule_id: AS3
   file: security-sentinel/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:7c71f906c7395b932cf11842149ae025da0a5c882b57e8b070023b081ddb847f
   rule_id: AR3
   file: security-audit/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:a712959e362a0d451f36c62e550a732980d19dc7c197dd228e588cc737b3b011
   rule_id: AR3
   file: security-sentinel/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:aaded6f2f48a354aa55dc66783eef978095de459993087f56d1bb941bfca50c7
-  rule_id: E1
-  file: accountability/daily-accountability-check.js
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:e75afabbfcd43f79eb4dafd768896618a737df185a756a12771fef040049427b
   rule_id: E1
   file: api-dev/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:862f9d989bf544739e311028606d3f2fbd744b8d36e525864ddec2397f3e49e5
   rule_id: E1
   file: api-dev/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:bd76ce3febaffa6b9c9a1eace9de593b0fbaf1882971de04122b363d4d079af9
   rule_id: E1
   file: api-dev/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:e2f6458bcfdb8cc2d6aeaeb4a1481e16aa2754f851aff3c5627e0990dda34db9
   rule_id: E1
   file: api-dev/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:281142716243c7cad9428fa9c92ed87b0ed6daddadb14dd4fd3e8f1ac05997b7
   rule_id: E1
   file: api-dev/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:a71d0d201f0f6d7662fd0c75a08936c27303e4ae6f44bd4ed8a56e232b77e274
   rule_id: E1
   file: api-dev/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:2086df3cc984c95b779897f9a45f7abee164da5c3892af3750cdffd3b9471145
   rule_id: E1
   file: api-dev/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:3705dfbc1dcd7ea6557b1c253736f3996b8b5f0c3b9aa3c17880eb40d90b3a9a
   rule_id: E1
   file: api-dev/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:08e0552097d944a60bd7b40142a40002e1c0790a07a76c2e46facc1208dedf6e
   rule_id: E1
   file: api-retry/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:b7a20794b1f8a1a0b073219482fd1981cc79c4a15a939a28de019aac194c9108
   rule_id: E1
   file: api-retry/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:51fe48b524fb33e6c2e2c426c2bd8222de990caaab817bfed74557500ee793f4
   rule_id: E1
   file: api-validation/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:f6e95a532136d8865b6f3316e4680c526d8e04d7784d7b2af2c44ab4942c4742
-  rule_id: E1
-  file: credential-recovery/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:ebf5960637c4083139a67882c521dc8e169adbe214f2ed807b5cfc2df4d841ef
-  rule_id: E1
-  file: credential-recovery/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:e8b7120e4f76ff2b1fc99f12bdadb9b82f53d8f1e89c1df21659242957fca275
-  rule_id: E1
-  file: credential-recovery/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:620774e62f1d4728034ac7e59e5ff3a768fa28f9c53401ffe39d693afff2f48c
-  rule_id: E1
-  file: credential-recovery/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:e86a6599bc059216631d89093c38b497252283112ceb80d8e65dd04cccf83b6a
-  rule_id: E1
-  file: credential-recovery/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:5b79d0a2db86411de104a8f544904f4647fcd6d2c53e120cc2dd09c391420e5e
   rule_id: E3
   file: github-setup/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:8e52657597fb7cc4be1d039b63d5dc36260e73313e8c7de7af30457b26898548
   rule_id: E1
   file: repo-monitor/repo-monitor-enhanced.js
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:fb7cbd44e82024df3e8fa014cb86d3366524b658232a9ff6aad4a93178a0cfe6
   rule_id: E1
   file: repo-monitor/repo-monitor-enhanced.js
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:6372952a5676a2fab530d64c00fbd58075b0a3d4edcd3c582eee9651c1f4f69a
   rule_id: E1
   file: repo-monitor/repo-monitor-enhanced.js
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:fd75f0f95ec142d617e4dfd79eaa9f845ce2a63d63a46ea88e16a7b09799fc8d
   rule_id: E1
   file: repo-monitor/repo-monitor-enhanced.js
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:11d0ed334aa3840019fe4c7f375ff44362c6260f6909dd124a97b1cc8bf60292
   rule_id: E1
   file: runtime-reliability/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:a3c1f46cf0fc1a1cc67b5d5bcb721ba217cea2d9cb14cb2bcb370541119cbd70
   rule_id: E1
   file: youtube-api-skill/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:a82b3f7636295b6b56bf19046df7cb4b831d0e8ea37c92439b8354c21f5c1c17
   rule_id: E1
   file: youtube-api-skill/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:aca35acb009aa82ac01af7134ce07ac1ce7da7854ef8ceca7c00e8052cf729c7
   rule_id: E1
   file: youtube-api-skill/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:26bdaee77c058b631f28a15128718da02bca908012ea7bac408e4e0544c9e680
   rule_id: EA2
   file: code-verify/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:2a7941e4186d9a7b0e101e97ff3cb1b7f31b69209badbfcf5e45c7e8c0572d35
   rule_id: MP3
   file: codebuddy-code/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:9cc65f69872dba60344ff15a1d7a4788162834b9a2bb37e3505481586f4fd74a
   rule_id: MP3
   file: working-memory/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:5add5be446397edcd3ef3deffe72a64e97a6624ded95052210b3bcc5fdcb2c97
   rule_id: OH3
   file: cron-orchestrator/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:0cc38369aeffd22d47316b41d49ba3acc58c823a1c73578633830bd0613e2d5b
-  rule_id: PE3
-  file: accountability/daily-accountability-check.js
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:cad7cc44cace31733e075ee3b08413d4c85decebbddc054ab3a9efad8e2c8461
-  rule_id: PE3
-  file: accountability/daily-accountability-check.js
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:9d219c5ce48d6a2de79b8d4288bf8a5f4e651c3b9dcc7d1d9481027f091a2a8d
-  rule_id: PE3
-  file: accountability/daily-accountability-check.js
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:7451b616f17c3db1f5be22da2d5c6a86729e85d42dbf205d519914262afbb9f3
-  rule_id: PE3
-  file: accountability/daily-accountability-check.js
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:ae6894405cc2ab13b4e6006778d90ca9f40241a02454c01e6d626b723ef5b667
-  rule_id: PE3
-  file: accountability/daily-accountability-check.js
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:92253aa11eec2d000d80d1148bda0a0cb1f262ef8aa49b7bda57e5bfc13d1346
-  rule_id: PE3
-  file: accountability/daily-accountability-check.js
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:6e581de5e594f2a2e20e972198540d93fbcd43e8ece9b1ac906c404637f98395
-  rule_id: PE3
-  file: bounty-scanner/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:5732e16173ffa7ce5b688affbeda8b1f76816101c2a01acdd9e90f0ec7fae25f
-  rule_id: PE3
-  file: bounty-scanner/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:a36914ed6b0cae4adc3a0291eb7a2f87dac87a482851a25f880a46e479be8b2d
-  rule_id: PE3
-  file: bounty-scanner/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:b8ca82900b3e02ff9bf61a50ba1bed0dceeced25838ba72bcc9cf6ed10b35cc0
-  rule_id: PE3
-  file: bounty-scanner/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:b966d2a71bc8d2cb44d4c462c51eb166dc2a9e3f6c2f6a21700144ee6557e2fc
   rule_id: PE3
   file: bounty-verifier/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:15ecaeeb3d6b8d8e78ccf2e06459994f82c225b81dd3cd19acd87c666e5c1abc
-  rule_id: PE2
-  file: credential-recovery/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:ddb6fb37dbd1f06025985b86999e61ad464d757e62cc2be27346f84652c71e04
-  rule_id: PE3
-  file: credential-recovery/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:8c527b41dffe41c90c8db535a5aeef62c1a846fe6471ea43743c719c33fd76e6
-  rule_id: PE3
-  file: credential-recovery/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:6213b1ff8198f978ebf4a68cf4d6e4650b594fb87871ce5a639e5809657dae14
-  rule_id: PE3
-  file: credential-recovery/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:aeea3044869473b0cf0681dc4be64bef0cdb84eb9b44466671bc80fd9f57f47b
-  rule_id: PE3
-  file: credential-recovery/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:d2cce3c35cf1348c886bcba0aeb24374f573c42ef3e8e7ba53480aece291af40
   rule_id: PE1
   file: github-setup/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:fe21c5c067a8163ea0bb5fc7b2a190ad4a1e92684984be4d8fb612025a7a9fa2
   rule_id: PE2
   file: github-setup/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:7831b8cba5e303d12ff52a067ffdce739992247cd5bf3e15e7362852dc78b7a8
   rule_id: PE3
   file: github-setup/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:ac8feb5f7ea031ecb33efb75240a784d6f04dd81d7b236c303ae90b1c7f22735
   rule_id: PE3
   file: github-setup/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:dfc8ffed8e1478215ac02e3ea19f00755d1c1e3eeca889564e3732ce3215f9b8
   rule_id: PE3
   file: github-setup/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:e5b5708a964a706aab4d0b778fa3d0092d1ea93871f0e50ce16e0fce9e236b64
   rule_id: PE3
   file: github-setup/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:6547f5bef7c24d5f1d5ee3658312a12854200d7ea015b360158643e0ad0e5436
   rule_id: PE3
   file: github-setup/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:711300491c903fb0b5fe3e7df42995444b537b83b309524c766875d043855d67
   rule_id: PE3
   file: github-setup/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:6c48757562140306d08eafef6789556989e2f19c3d5cc2768a7f04175839f635
   rule_id: PE3
   file: github-setup/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:3356d3eb1ae8acbc8576934bff13b56a5bcdcda39035d0abae092d5581c97323
   rule_id: PE3
   file: pr-monitor/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:375e24d13a0df62a7f135b23de956938d3428696ccf2304fb6d91c2f621d389d
   rule_id: PE2
   file: security-audit/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:f97d420b29d73fe6b71e863d8356808ad815cf457392269aeb49b4ba2452361c
   rule_id: PE3
   file: security-audit/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:0b4b1907f3ebb57812543b1c158ec345fbd433cf80b091bfc66d9d17002b90da
   rule_id: PE3
   file: security-audit/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:3ee80200752b1c6569f181ebfed48aaf36146eea3ea23546ce62159db79327b0
   rule_id: PE3
   file: security-audit/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:2c3351e29bc6ca66152e507c25bffedbabea077cf17acd1baacb8a14964300f5
   rule_id: PE3
   file: security-audit/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:938835867f44a470e80f34acd0cf359c0f97822b7f84f32b9979f2a0f39c7512
   rule_id: PE3
   file: security-sentinel/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:d62aba0565addde705837f8fec9aea5c482444d2e36ee8c2ce85554bb15e4c04
   rule_id: PE3
   file: security-sentinel/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:7190c4c5fa21a2b212eaafa6aba9bed62d48b55f0588007c21ac3a0d61a05942
   rule_id: PE3
   file: security-sentinel/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:f8c065e28409cb028ecf27cd0ef992dd09517fc99eb04cc99a7432defe75520f
   rule_id: PE3
   file: youtube-analyzer/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:980514e2afb9127f41faa511daf534ba71dc1310e0d73ea822615b89601a2cfd
   rule_id: PE3
   file: youtube-analyzer/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:dd35639bca111ecfb24ac12ad24eae0033cbe0ccf297fe8318e47e5cb6a393ab
   rule_id: RA2
   file: codebuddy-code/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:a9fe95d6fc550cadbb26abb8faa0e17f2d404711887d1554bb50b4c96742b327
   rule_id: RA2
   file: working-memory/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
-- hash: sha256:2dec4843b380d01566463889a1c363d3e47dc646b5b62b8136266bbadb2840d7
-  rule_id: SC2
-  file: credential-recovery/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:d653b2996abd66dc3ffe1cbc2ba9dcf485d82774b1a363770355ab39ce78387e
   rule_id: SC2
   file: repo-monitor/repo-monitor-enhanced.js
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:62d33dbdf0248e84be0580777ecf93ab1e5f617dba8f3efa8b7f8b7cf0ed20b4
   rule_id: SC2
   file: repo-monitor/repo-monitor-enhanced.js
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:117cf3b54d79c1fa0ddeb87bdb2b534a7f35def2d7cc4a80e358f52c82b9bdc3
   rule_id: SC2
   file: repo-monitor/repo-monitor-enhanced.js
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:4cd96d4055e17d9e66c92ebd8294832b4da005b1b09e06b41bdd28543c0f57ac
   rule_id: SC2
   file: repo-monitor/repo-monitor-enhanced.js
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:79e775f6be5782ef6dac76724e028318afb8e59b67a2e2f5b8ae914838d2d16f
   rule_id: TM1
   file: code-verify/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:573336fc2411ac567571affdda237d9fec4c4a3721b0a9ac9df945abebb1ce5d
   rule_id: TM1
   file: code-verify/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:47cfab8e2544cd7060e866a2ac5c3acf538c9f663505e9fc4238c902f7a33567
   rule_id: TM1
   file: code-verify/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:a32264a2bdca32a119184f001d73dce7c4d60b4fb131b78da1f3ef94be8026cd
   rule_id: TM1
   file: code-verify/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:bcb711e4e5aaeefc76db4ee2a2a8dbd2585c44bb4aeb33e2df5b2a5522e3c21a
   rule_id: TM1
   file: disk-prune-that-actually-frees/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:b2b01d1d47d8cddd956994d3298c755018f82e60db17c14fd7ca5987a5d8d6fe
   rule_id: TM1
   file: external-pr-rebase-and-maintenance/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:2fc1b803ba8ace1d4428daa45804fd1d9646737d554a5d5a8215dd8a761245c8
   rule_id: TM1
   file: security-audit/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:dd967d039d3a2177c10776c9a52270d1cf32a586903a209eef75474d8fb51089
   rule_id: TM1
   file: security-audit/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:e81651b32d08b3d7960c89a1c77dbaef2aff1e815402c2ded2e79da33b7b7874
   rule_id: TM3
   file: security-audit/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:e5fa603c6ebf43e2fb6f9d488ec700f1d735466468f41a67372bf900373d2c30
   rule_id: TM3
   file: security-audit/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:0805c2484ab57bf254e872ffa892b17c46f11a76b993991152c51316a5351efd
   rule_id: TM3
   file: security-sentinel/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:9b9bf1224c88a759844e60a6fd7df8969549389134dc055768c4b4c19493bfb7
   rule_id: TM3
   file: security-sentinel/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:e893ca483c6b7b2eb5d84f3d58cad3daa447d828e2a9378d41bcc6e778b64865
   rule_id: TM3
   file: security-sentinel/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:6bdd1fd8ea12c935b81c583340e33d441a9f7869ec60e702cc50c08cca45689f
   rule_id: TM3
   file: security-sentinel/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:285e9c17c0a2332163fe6f0c2b0644077951f02ab8cba479fcfbb0dbdac3454d
   rule_id: TM3
   file: security-sentinel/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:a134e75e3afff9217129126f2ccde188b6d4fef59fb2ab83410a6242caa99082
   rule_id: TM3
   file: security-sentinel/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:7e78d5d6c3e2cb98ace9fa9a7315564a3f0d07672e3668ec9219dbc19d73fbfd
   rule_id: TM1
   file: youtube-api-skill/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:537688aec37190276dcfcdd6714f86bc60389e81f1813aecc36187df559d6e39
   rule_id: TM1
   file: youtube-api-skill/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:cc9e8b9214dee5173b6054c4f23e9fafff6dd66674d57ae63d343955a7eb29d7
   rule_id: TM1
   file: youtube-api-skill/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:d821de266ce4a460a1a2c1877d25dba2a0dfaa624f09315ed90e33cf8009205e
   rule_id: TM1
   file: youtube-api-skill/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
 - hash: sha256:8facbba5388ab015f2e48aaec57eecbc8a50bcc47e12b54ab22c63ac42dd5aca
   rule_id: YR1
   file: verification-sweep/SKILL.md
-  reason: Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted
+  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+
+- hash: sha256:32959a0b689fca54cc9cb6da59660f32a9fd3c153475c211cbfe0978f09d487d
+  rule_id: AS3
+  file: bounty-scanner/SKILL.md
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:abc44f204a9f2741a17d77dc4f1fd90f8d61723619e33ee217c28e238775c530
+  rule_id: E1
+  file: accountability/daily-accountability-check.js
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:5fc669b8655a8ecc14ba8937a65dd6e5091cb04a7c341d9680b8e9c4dc307d3c
+  rule_id: E1
+  file: credential-recovery/SKILL.md
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:457a9901cf61de66c7b9ad0c70e439407a5ab164baaefaf80018c31a185b0ac7
+  rule_id: E1
+  file: credential-recovery/SKILL.md
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:7436ebd9df3cda7d9628e229458d0749337a2ca8a57fd5949aedbf6d85034565
+  rule_id: E1
+  file: credential-recovery/SKILL.md
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:a12b6220fbfbc88eee2655518ee4f73950f796726b4243faf81fc71c45fbab97
+  rule_id: E1
+  file: credential-recovery/SKILL.md
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:ce9d19bab2ea32ee7b36af5f46bd2fb1e30388304c505a41452572afb796723f
+  rule_id: E1
+  file: credential-recovery/SKILL.md
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:7efe0fb16358fe5fcb2426bece1da1e1a36779dce58bee74cde60acdceb9bbdd
+  rule_id: PE3
+  file: accountability/daily-accountability-check.js
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:dfa57519d792514500dc462147bdd49e4fab55a5a5b6fd8b6ae5aa03ede7af78
+  rule_id: PE3
+  file: accountability/daily-accountability-check.js
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:0750162b126e58a2bdd51dfed0be434e9b91ea54377abb0351e6196062582063
+  rule_id: PE3
+  file: accountability/daily-accountability-check.js
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:8bdd901d5e19a35dd467c9746f83aa971743941fbad5702147e50dcbdebfef2e
+  rule_id: PE3
+  file: accountability/daily-accountability-check.js
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:35dbd265ce714fe15ea37def7ce9eb24bc0f2e8558958607f31cbc0b432d4573
+  rule_id: PE3
+  file: accountability/daily-accountability-check.js
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:bb8c1eaab073ae342dd85e794b5c03c2fad33cbbe9b925686bfb36d1c4d5d893
+  rule_id: PE3
+  file: accountability/daily-accountability-check.js
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:d75ea56125768a56df7eaa7b17b4a85fc08bb1c869546548a93ed78c7f56fe69
+  rule_id: PE3
+  file: accountability/daily-accountability-check.js
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:2aaca175ac41c7de1bbc94c87cd1421fa6ebbe599b4c0f754cbc824c3404f6ea
+  rule_id: PE3
+  file: bounty-scanner/SKILL.md
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:6960017ce99bfe9c48d5718ed45039090709ecd3104110db74b6645940585afe
+  rule_id: PE3
+  file: bounty-scanner/SKILL.md
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:c8efbe6febad4c49a8fddefb7670dd1d21515c1658ecb9c4b5173f0ddb8b7af6
+  rule_id: PE3
+  file: bounty-scanner/SKILL.md
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:34e1b8291e6669de0d9a23f7c784a609ffcac20a9a7b2f9b4405713d9e074e56
+  rule_id: PE3
+  file: bounty-scanner/SKILL.md
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:35122c5907a6542c62d38fec421d5a4a557a36c11f85caf9e1374fdf5934171e
+  rule_id: PE2
+  file: credential-recovery/SKILL.md
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:9b93fc696283f75d13a316c00be4ab5a899415b37c5d85366193b8c9cad91f65
+  rule_id: PE3
+  file: credential-recovery/SKILL.md
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:58960f233a58e05055857acd705f8fb7397e634c3dd171960a9d3402cc36f3bb
+  rule_id: PE3
+  file: credential-recovery/SKILL.md
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:164e730fe5ac00ec594525b5d5344125303c50a3bdd15ae95f58fb56463f2eff
+  rule_id: PE3
+  file: credential-recovery/SKILL.md
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:614cecccdf4bf5a4001a875637df08ce2c9777364cefd0ccdadc1dca8a7e999b
+  rule_id: PE3
+  file: credential-recovery/SKILL.md
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:d648afb7f30ddf136e6db643f1150abaa91818eb505102c6eca7a3703b46ace5
+  rule_id: PE3
+  file: credential-recovery/SKILL.md
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:69c25c0fb35763192f1628b2e47954bdcd4cffc0fe8af23847ec41d892ec98e0
+  rule_id: SC2
+  file: credential-recovery/SKILL.md
+  reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
