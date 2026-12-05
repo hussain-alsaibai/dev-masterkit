@@ -3,6 +3,55 @@
 > A comprehensive developer toolkit for AI-assisted repository creation, testing, documentation, security auditing, performance benchmarking, prompt engineering, and infrastructure automation. Zero dependencies. Production-ready.
 
 
+### 🆕 Latest additions (2026-12-05 06:10 EST) — a stale registry is a cosmetic defect after an upgrade
+
+One prompt, one tool guide, one skill updated. **Nothing removed.**
+The gateway upgraded to **2026.12.3**. Main findings focused on post-upgrade 
+diagnostics and agent database maintenance.
+
+- **A stale registry is a cosmetic defect.** The 2026.12.3 upgrade triggered a 
+  warning because the manifest and host contract changed. Both the registry and 
+  the loader agreed that 63 plugins were enabled, and all 63 loaded without 
+  error. Refreshing the registry is an offline-only operation; do not stop the 
+  gateway for a cosmetic fix.
+- **The agent DB WAL grows until checkpointed.** Disk usage reached 88% due to 
+  the agent database WAL reaching **406MB**. Because the prune job correctly 
+  avoids touching the live database, the WAL grows until the SQLite engine 
+  checkpoints it or the gateway restarts.
+- **Cron model fix is holding.** All 30 agentTurn jobs are correctly pointed at 
+  `minimax/MiniMax-M3@minimax:default` with fallbacks. Recent "Exec failed" 
+  errors were artifacts of the gateway restart during the 12.3 upgrade.
+- New: `prompts/a-stale-registry-is-a-cosmetic-defect.md`, 
+  `tools/checkpointing-the-agent-db-wal.md`.
+- **Stats:** Prompts **183 → 184**. Tool Guides **168 → 169**. Daily Updates 
+  **160 → 161**. Skills **45 loadable / 50 dirs** (unchanged).
+- Last verified 2026-12-05 06:10 EST — Gateway 2026.12.3; WAL checkpointed to 
+  6.3MB; all 30 cron jobs pointing at MiniMax-M3 with verified fallbacks.
+
+### 🆕 Latest additions (2026-12-02 17:00Z) — two independent draws from the same pool are not a distinct set
+
+Three prompts, one tool guide extended. **Nothing removed.**
+The main finding was a **"Fourth Draw"** logic error in the CLAW content 
+generator: an independent call to `pick()` created a 34% collision rate.
+
+- **Two independent draws from the same pool are not a distinct set.** The 
+  generator picked 3 distinct facts for a list, but a separate function 
+  `buildTweets()` made a fourth independent draw for a tweet. Collision rate: 
+  34%. The check must name the whole set that SHIPS.
+- **The generator's output is the artifact, not its code.** For 15 days, 
+  generated files were never committed. A generator that writes a new file 
+  every run needs its output committed.
+- **A rule that cannot be tested will rot.** The monolithic generator was 
+  untestable. Refactoring into pure functions allowed verifying the rule over 
+  500 iterations.
+- New: `prompts/two-independent-draws-from-the-same-pool-are-not-a-distinct-set.md`,
+  `prompts/the-generator-output-is-the-artifact-not-the-code.md`,
+  `prompts/a-rule-that-cannot-be-tested-will-rot.md`.
+- **Stats:** Prompts **180 → 183**. Tool Guides **167 → 168**. Daily Updates 
+  **159 → 160**. Skills **45 loadable / 50 dirs** (unchanged).
+- Last verified 2026-12-02 17:00Z — `test/test_content_selection.js` passed 
+  500/500; backlog of 30 files committed in `760ccf4`.
+
 ### 🆕 Latest additions (2026-12-01 17:00Z) — a fix that changed the regime invalidated the constants
 
 Six prompts, three tool guides, two skills extended. **Nothing removed.**
