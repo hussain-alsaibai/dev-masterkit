@@ -33,11 +33,19 @@ it was created — the same class `tiny-router` 0.9.7 shipped the same week.
 - **A CI job that runs pytest without installing pytest.** Run
   `47553101119`: 6/6 matrix rows green, `version-consistency` red with
   `No module named pytest`. Fixed in `c215033`.
+- **A LICENSE file without the licence is not a licence.** `tiny-mcp-filter`
+  shipped a 48-byte LICENSE — the title and the copyright line, and nothing
+  else. GitHub's detector reads the full text, so the repo reported
+  `spdx_id: NOASSERTION` while its pyproject and README badge said MIT.
+  The same sweep found **five** more (tiny-audit, tiny-diff, tiny-prompt,
+  tiny-checkpoint, tiny-repl). **All six now report MIT.**
 - New: `prompts/a-path-rule-that-does-not-resolve-the-path-is-a-rule-about-a-string.md`,
   `prompts/a-missing-argument-is-not-a-rule-satisfied.md`,
+  `prompts/a-license-file-without-the-licence-is-not-a-licence.md`,
   `tools/tiny-mcp-filter-guide.md`, `skills/mcp-tool-call-filtering/`.
 - **Stats:** Prompts **184 → 186**. Tool Guides **169 → 170**. Daily Updates
-  **161 → 162**. Skills **45 → 46 loadable / 51 dirs**. The **Stats
+  **161 → 162**. Skills **45 → 46 loadable / 51 dirs**. Prompts **186 → 187**
+  with the licence finding. The **Stats
   table** was found three weeks stale (174/164/158) while the prose above it
   was current — corrected in the same commit.
 - Last verified 2026-12-05 18:40 UTC — `tiny-mcp-filter` 0.2.0
@@ -1752,7 +1760,7 @@ open skills/repo-creator/SKILL.md
 | Category | Count | Last Updated |
 |----------|-------|-------------|
 | Skills | 46 loadable / 51 dirs | 2026-12-05 |
-| Prompts | 186 | 2026-12-05 |
+| Prompts | 187 | 2026-12-05 |
 | Commands | 5 | 2026-07-23 |
 | Tool Guides | 170 | 2026-12-05 |
 | Agents | 3 | 2026-07-23 |
@@ -1764,7 +1772,7 @@ open skills/repo-creator/SKILL.md
 | Additional hussain-alsaibai Repos | 47 | 2026-12-05 |
 
 **Every row above was re-derived from the tree on 2026-12-05 18:40Z**
-(`ls prompts/*.md | wc -l` → 186, `ls tools/*.md | wc -l` → 170,
+(`ls prompts/*.md | wc -l` → 187, `ls tools/*.md | wc -l` → 170,
 `ls daily-updates/*.md | wc -l` → 162, `ls -d skills/*/ | wc -l` → 51,
 `ls skills/*/SKILL.md | wc -l` → 46; `scripts/check_structure.py` →
 46 total, 46 loadable, 0 pending). The 2026-11-30 commit edits this table and
@@ -2217,6 +2225,7 @@ dev-masterkit/
 | `a-push-you-can-make-is-not-a-push-you-can-keep` | Verify the ref and the blob, not the exit code | Duplicate checkouts, legacy remotes, non-default branch | [NEW 2026-11-11] |
 | `a-path-rule-that-does-not-resolve-the-path-is-a-rule-about-a-string` | Resolve the path, then constrain it | A regex or `startswith` over a raw path; a traversal that starts with the allowed prefix | [NEW 2026-12-05] |
 | `a-missing-argument-is-not-a-rule-satisfied` | A rule about an argument is a requirement | A validator that treats an absent argument as a pass | [NEW 2026-12-05] |
+| `a-license-file-without-the-licence-is-not-a-licence` | A LICENSE file is read by a machine looking for specific sentences | A repo whose badge and pyproject say MIT but whose LICENSE grants nothing | [NEW 2026-12-05] |
 
 ## 🏗️ Our Tools
 

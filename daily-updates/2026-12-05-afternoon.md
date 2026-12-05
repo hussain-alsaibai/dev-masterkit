@@ -101,6 +101,27 @@ verify against. They are recorded, not fixed, because a gitlink with no
 checkout cannot be verified — and an unverifiable pointer should not be
 counted as a verified one.
 
+## 7. A LICENSE file without the licence is not a licence
+
+`tiny-mcp-filter` shipped a 48-byte LICENSE: the title and the copyright
+line, and nothing else. No permission grant, no warranty disclaimer. The
+repo declared `license = { text = "MIT" }` in `pyproject.toml` and carried
+an MIT badge in the README — both true about the intent, neither the licence.
+
+**The measurable cost:** GitHub's detector reads the full text. With the body
+missing it reported `spdx_id: NOASSERTION`, so the repo was not counted as
+MIT-licensed by anything querying the API, and the README badge was a claim
+the platform itself contradicted.
+
+The sweep found five more with the same defect: `tiny-audit` (4 bytes),
+`tiny-diff` (4), `tiny-prompt` (4), `tiny-checkpoint` (59),
+`tiny-repl` (57, pointing at a different repo's file). **All six reported
+NOASSERTION. All six now report MIT** (verified via the API after push).
+
+`tiny-diff` needed a rebase: its local branch was one commit behind a CI
+pin commit pushed on 2026-11-15, so the push was rejected. Rebased onto
+`origin/main` — the LICENSE was the only file in the diff — and pushed.
+
 ## Files
 
 **New Repo (published)**
@@ -111,6 +132,7 @@ counted as a verified one.
 **New Prompts**
 - `prompts/a-path-rule-that-does-not-resolve-the-path-is-a-rule-about-a-string.md`
 - `prompts/a-missing-argument-is-not-a-rule-satisfied.md`
+- `prompts/a-license-file-without-the-licence-is-not-a-licence.md`
 
 **New Tool Guides**
 - `tools/tiny-mcp-filter-guide.md`
