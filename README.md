@@ -3,6 +3,49 @@
 > A comprehensive developer toolkit for AI-assisted repository creation, testing, documentation, security auditing, performance benchmarking, prompt engineering, and infrastructure automation. Zero dependencies. Production-ready.
 
 
+### 🆕 Latest additions (2026-12-05 18:40 UTC) — a path rule that does not resolve the path is a rule about a string
+
+One new repo (`tiny-mcp-filter` 0.2.0, three real defects fixed), two prompts,
+one tool guide. **Nothing removed.**
+The repo created this morning shipped a path-traversal-shaped bug on the day
+it was created — the same class `tiny-router` 0.9.7 shipped the same week.
+
+- **A path rule that does not resolve the path constrains a string.**
+  `tiny-mcp-filter` 0.1.0 matched `allowed_patterns` against the **raw
+  value**, so `/home/user/public/../../etc/passwd` satisfied a
+  `^/home/user/public/.*` rule and was **allowed**. The new `path_args`
+  option resolves with `os.path.realpath` **before** the pattern is applied.
+- **A missing argument is not a rule satisfied.** `check("read_file", {})`
+  returned `(True, "")` under a policy that had a rule for `path`. Rejected
+  now; `allow_missing` is the explicit way to permit an omission.
+- **The allow-list could re-allow a blocked tool.** `allowed_tools` was
+  checked before `blocked_tools`. The block list is a veto and is now
+  checked first.
+- **A feature bullet with no code behind it.** 0.1.0's README advertised
+  "numeric arguments are within safe bounds"; `Policy(numeric_bounds=...)`
+  raised `TypeError`. Implemented in 0.2.0, and
+  `tests/test_readme_examples.py` now executes every python block in the
+  README so the next drift fails a test instead of a reader.
+- **The version-consistency test caught the README badge before release.**
+  It reads `pyproject.toml`, `__version__`, the CHANGELOG heading and the
+  README; on its first run it failed, because the README carried no version
+  at all. That is the drift `tiny-router` 0.9.7 shipped.
+- **A CI job that runs pytest without installing pytest.** Run
+  `47553101119`: 6/6 matrix rows green, `version-consistency` red with
+  `No module named pytest`. Fixed in `c215033`.
+- New: `prompts/a-path-rule-that-does-not-resolve-the-path-is-a-rule-about-a-string.md`,
+  `prompts/a-missing-argument-is-not-a-rule-satisfied.md`,
+  `tools/tiny-mcp-filter-guide.md`.
+- **Stats:** Prompts **184 → 186**. Tool Guides **169 → 170**. Daily Updates
+  **161 → 162**. Skills **45 loadable / 50 dirs** (unchanged). The **Stats
+  table** was found three weeks stale (174/164/158) while the prose above it
+  was current — corrected in the same commit.
+- Last verified 2026-12-05 18:40 UTC — `tiny-mcp-filter` 0.2.0
+  (`edd946e`, `c215033`) published; 37 tests passing locally on Python
+  3.11; the three security tests verified to **fail** against the 0.1.0 tree
+  (`14b58fd`). 58 workspace gitlinks re-checked: 55 verified published, 3
+  with no checkout to verify against.
+
 ### 🆕 Latest additions (2026-12-05 06:10 EST) — a stale registry is a cosmetic defect after an upgrade
 
 One prompt, one tool guide, one skill updated. **Nothing removed.**
@@ -1708,21 +1751,21 @@ open skills/repo-creator/SKILL.md
 
 | Category | Count | Last Updated |
 |----------|-------|-------------|
-| Skills | 45 loadable / 51 dirs | 2026-11-30 |
-| Prompts | 174 | 2026-11-30 |
+| Skills | 45 loadable / 50 dirs | 2026-12-05 |
+| Prompts | 186 | 2026-12-05 |
 | Commands | 5 | 2026-07-23 |
-| Tool Guides | 164 | 2026-11-30 |
+| Tool Guides | 170 | 2026-12-05 |
 | Agents | 3 | 2026-07-23 |
 | Orchestrators | 1 | 2026-07-23 |
 | Scripts | 7 | 2026-11-23 |
-| Daily Updates | 158 | 2026-11-30 |
+| Daily Updates | 162 | 2026-12-05 |
 | Reports | 32 | 2026-11-10 |
-| tiny-* Ecosystem Repos | 140 | 2026-11-26 |
-| Additional hussain-alsaibai Repos | 42 | 2026-11-21 |
+| tiny-* Ecosystem Repos | 141 | 2026-12-05 |
+| Additional hussain-alsaibai Repos | 47 | 2026-12-05 |
 
-**Every row above was re-derived from the tree on 2026-11-30 17:00Z**
-(`ls prompts/*.md | wc -l` → 174, `ls tools/*.md | wc -l` → 164,
-`ls daily-updates/*.md | wc -l` → 158, `ls -d skills/*/ | wc -l` → 51,
+**Every row above was re-derived from the tree on 2026-12-05 18:40Z**
+(`ls prompts/*.md | wc -l` → 186, `ls tools/*.md | wc -l` → 170,
+`ls daily-updates/*.md | wc -l` → 162, `ls -d skills/*/ | wc -l` → 50,
 `ls skills/*/SKILL.md | wc -l` → 45; `scripts/check_structure.py` →
 45 total, 45 loadable, 0 pending). The 2026-11-30 commit edits this table and
 the prose above it in the same commit, because the previous drift was exactly
@@ -1731,8 +1774,15 @@ that: prose counts updated, table left standing. The table was accurate on its o
 prose counts above it and left the table untouched — the "one copy of the old
 number left standing beside the correction" sibling this README already warns
 about. `tiny-*` counts are from
-`gh api 'search/repositories?q=user:hussain-alsaibai+tiny-'` → **140**
-(the 137 was a hand-maintained list, not an API count).
+`gh repo list hussain-alsaibai --limit 300 --json name` → **141** of 188
+repos (the 137 was a hand-maintained list, not an API count).
+
+**The table was three weeks stale when this run found it** — the last edit
+was 2026-11-30, and the 2026-12-01, 2026-12-02 and 2026-12-05 commits all
+added prompts, tool guides and daily updates without touching it. The prose
+above the table carried the correct counts (184 / 169 / 161); the table
+carried 174 / 164 / 158. That is the same drift this README documents twice
+already, in a third location.
 
 **All `SKILL.md` files carry AgentSkills YAML frontmatter**, so every skill in this repo is loadable by an agent runtime. Verified by `scripts/check_structure.py` on 2026-11-26 18:00Z: `45 total, 45 loadable, 0 pending frontmatter` (50 directories exist; 5 are reference-only).
 
@@ -2164,6 +2214,8 @@ dev-masterkit/
 | `the-count-that-proves-it-works-is-the-count-that-fails` | "Fixed" is a claim about two versions | Any bugfix whose test was written after the fix | [NEW 2026-11-11] |
 | `a-test-helper-that-pytest-can-collect-is-a-broken-test` | Pytest claims the `test*` namespace by prefix | Table-driven tests, `def test(...)` helpers | [NEW 2026-11-11] |
 | `a-push-you-can-make-is-not-a-push-you-can-keep` | Verify the ref and the blob, not the exit code | Duplicate checkouts, legacy remotes, non-default branch | [NEW 2026-11-11] |
+| `a-path-rule-that-does-not-resolve-the-path-is-a-rule-about-a-string` | Resolve the path, then constrain it | A regex or `startswith` over a raw path; a traversal that starts with the allowed prefix | [NEW 2026-12-05] |
+| `a-missing-argument-is-not-a-rule-satisfied` | A rule about an argument is a requirement | A validator that treats an absent argument as a pass | [NEW 2026-12-05] |
 
 ## 🏗️ Our Tools
 
@@ -2229,6 +2281,7 @@ Production-tested tools and libraries built by this team:
 | [tiny-cost](https://github.com/hussain-alsaibai/tiny-cost) | Token cost tracking + budget enforcement for Python agents — built-in pricing, circuit breaker, zero deps | ⭐0 | Python |
 | [tiny-mcp-server](https://github.com/hussain-alsaibai/tiny-mcp-server) | Build MCP servers with @tool decorator — stdio + SSE transports, auto JSON Schema, zero deps | ⭐0 | Python |
 | [tiny-mcp-audit](https://github.com/hussain-alsaibai/tiny-mcp-audit) | Static security auditor for MCP server manifests — 19 checks / 7 groups, 0-100 score + A-F grade, SARIF 2.1.0, zero deps | ⭐0 | Python |
+| [tiny-mcp-filter](https://github.com/hussain-alsaibai/tiny-mcp-filter) | Runtime tool-call filter for MCP servers — block/allow tools, resolve path args before matching, bound numeric args, JSON-RPC -32602 | ⭐0 | Python |
 | [tiny-hll](https://github.com/hussain-alsaibai/tiny-hll) | HyperLogLog distinct counting — 128 bytes fixed, merge() for global counts from per-shard partials, zero deps | ⭐0 | Python |
 | [tiny-agent-memory](https://github.com/hussain-alsaibai/tiny-agent-memory) | Zero-dependency memory system for AI agents. Semantic + working + episodic memory in one file | ⭐0 | Python |
 | [tiny-agent-memory-v2](https://github.com/hussain-alsaibai/tiny-agent-memory-v2) | Three-tier agent memory — working (zero-latency) → episodic → semantic, ~550 LOC | ⭐0 | Python |
@@ -2524,6 +2577,7 @@ Production-tested tools and libraries built by this team:
 | [tiny-workflow Guide](tools/tiny-workflow-guide.md) | Async DAG orchestrator — retry, approval gates, dead-letter queue, state persistence (56 tests) | 2026-10-24 |
 | [tiny-git-pr-workflow Guide](tools/tiny-git-pr-workflow-guide.md) | Cherry-pick workflow for external-repo PRs, fine-grained PAT setup, compare URL workaround | 2026-08-15 |
 | [tiny-mcp-audit Guide](tools/tiny-mcp-audit-guide.md) | Static MCP manifest security audit — 23 checks, 8 groups, SARIF/CI gate (v0.2.0) | 2026-10-24 |
+| [tiny-mcp-filter Guide](tools/tiny-mcp-filter-guide.md) | Runtime MCP tool-call filter — resolve path args before matching, bound numeric args, JSON-RPC -32602 (v0.2.0) | 2026-12-05 |
 | [tiny-mcp-skel Guide](tools/tiny-mcp-skel-guide.md) | MCP 2026-07-28 skeleton — vendored upstream schema as a CI test oracle | 2026-10-24 |
 | [tiny-mcp-observability Guide](tools/tiny-mcp-observability-guide.md) | MCP tracing + metrics — 3 real defects fixed by writing the missing suite (35 tests) | 2026-10-24 |
 | [tiny-agentskills Guide](tools/tiny-agentskills-guide.md) | Zero-dep Python runtime for Anthropic-style SKILL.md bundles (v0.1.0) | 2026-09-11 |
