@@ -697,3 +697,8 @@ fingerprints:
   rule_id: SC2
   file: credential-recovery/SKILL.md
   reason: "Reviewed 2026-12-02: re-issued by the 2026-12-01 edits to skills/credential-recovery/SKILL.md, skills/bounty-scanner/SKILL.md and skills/accountability/daily-accountability-check.js (v2 fingerprints bind to the whole component sha256). Same rule+file set as the 2026-11-24 baseline. Each passage was read: all of them are our own credential-recovery prose/code naming LOCAL credential paths (~/.git-credentials, ~/.netrc, workspace .env, https://api.github.com/). No credential value is present and nothing is transmitted off-host; the paths are read by a script running on the operator's own host to recover a dead PAT. Accepted."
+
+- hash: sha256:e189b14cc5bbd15df85dfc44856d8640421cfb07c03f77f4bb9e28cfe9ca6dd7
+  rule_id: AS3
+  file: mcp-tool-call-filtering/SKILL.md
+  reason: "Reviewed 2026-12-05 at 2.13.1. AS3 fired on the Related list, which names another skill's file (skills/rule-reachability/SKILL.md). This is a prose cross-reference, not code that reads another skill's directory. The same pattern is already reviewed and accepted for api-dev, ci-census, data-analyst and runtime-reliability."

@@ -6,7 +6,7 @@
 ### 🆕 Latest additions (2026-12-05 18:40 UTC) — a path rule that does not resolve the path is a rule about a string
 
 One new repo (`tiny-mcp-filter` 0.2.0, three real defects fixed), two prompts,
-one tool guide. **Nothing removed.**
+one tool guide, one new skill. **Nothing removed.**
 The repo created this morning shipped a path-traversal-shaped bug on the day
 it was created — the same class `tiny-router` 0.9.7 shipped the same week.
 
@@ -35,9 +35,9 @@ it was created — the same class `tiny-router` 0.9.7 shipped the same week.
   `No module named pytest`. Fixed in `c215033`.
 - New: `prompts/a-path-rule-that-does-not-resolve-the-path-is-a-rule-about-a-string.md`,
   `prompts/a-missing-argument-is-not-a-rule-satisfied.md`,
-  `tools/tiny-mcp-filter-guide.md`.
+  `tools/tiny-mcp-filter-guide.md`, `skills/mcp-tool-call-filtering/`.
 - **Stats:** Prompts **184 → 186**. Tool Guides **169 → 170**. Daily Updates
-  **161 → 162**. Skills **45 loadable / 50 dirs** (unchanged). The **Stats
+  **161 → 162**. Skills **45 → 46 loadable / 51 dirs**. The **Stats
   table** was found three weeks stale (174/164/158) while the prose above it
   was current — corrected in the same commit.
 - Last verified 2026-12-05 18:40 UTC — `tiny-mcp-filter` 0.2.0
@@ -1751,7 +1751,7 @@ open skills/repo-creator/SKILL.md
 
 | Category | Count | Last Updated |
 |----------|-------|-------------|
-| Skills | 45 loadable / 50 dirs | 2026-12-05 |
+| Skills | 46 loadable / 51 dirs | 2026-12-05 |
 | Prompts | 186 | 2026-12-05 |
 | Commands | 5 | 2026-07-23 |
 | Tool Guides | 170 | 2026-12-05 |
@@ -1765,9 +1765,9 @@ open skills/repo-creator/SKILL.md
 
 **Every row above was re-derived from the tree on 2026-12-05 18:40Z**
 (`ls prompts/*.md | wc -l` → 186, `ls tools/*.md | wc -l` → 170,
-`ls daily-updates/*.md | wc -l` → 162, `ls -d skills/*/ | wc -l` → 50,
-`ls skills/*/SKILL.md | wc -l` → 45; `scripts/check_structure.py` →
-45 total, 45 loadable, 0 pending). The 2026-11-30 commit edits this table and
+`ls daily-updates/*.md | wc -l` → 162, `ls -d skills/*/ | wc -l` → 51,
+`ls skills/*/SKILL.md | wc -l` → 46; `scripts/check_structure.py` →
+46 total, 46 loadable, 0 pending). The 2026-11-30 commit edits this table and
 the prose above it in the same commit, because the previous drift was exactly
 that: prose counts updated, table left standing. The table was accurate on its own
 2026-11-23 date; what failed is that the 2026-11-26 17:00Z commit edited the
@@ -2041,6 +2041,7 @@ dev-masterkit/
 | `ci-census` | Find the repos whose tests nothing executes | "Add CI to these" / "Which repos are untested?" |
 | `runtime-reliability` | Audit a job runtime for failures hiding behind plausible errors | "Why do my cron jobs fail differently each time?" |
 | `rule-reachability` | Prove every rule in a catalogue can actually fire | "Which of these lint rules has ever triggered?" |
+| `mcp-tool-call-filtering` | Guard an MCP server's tool-call boundary — path args resolved before matching, missing args rejected, block list first | "Lock this MCP server to reads" / "audit this tool-call filter" [NEW 2026-12-05] |
 
 ### 🧩 tiny-* Ecosystem Skills (built using these patterns)
 

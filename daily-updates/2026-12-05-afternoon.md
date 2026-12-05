@@ -10,7 +10,7 @@ tags: [security, paths, version-drift, ci, gitlinks]
 ## Summary
 
 **One new repo (`tiny-mcp-filter` 0.2.0, with three real defects fixed),
-two prompts, one tool guide, one daily update. No removals.**
+two prompts, one tool guide, one new skill, one daily update. No removals.**
 
 The morning sync recorded the gateway upgrade and the agent-DB WAL. This
 sync covers the code side of the same day: a repository created this morning
@@ -114,5 +114,10 @@ counted as a verified one.
 
 **New Tool Guides**
 - `tools/tiny-mcp-filter-guide.md`
+
+**New Skills**
+- `skills/mcp-tool-call-filtering/` — the procedure the three defects
+  produced, written so it can be applied to a filter that is not
+  `tiny-mcp-filter`.
 
 **Last verified 2026-12-05 18:30 UTC**
