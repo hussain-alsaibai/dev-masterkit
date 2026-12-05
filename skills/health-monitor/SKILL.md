@@ -58,8 +58,13 @@ Webhook Server: Connection refused
 ## Auto-Recovery Actions
 
 When services are detected as down:
-1. Webhook Server: Automatically restart process
+1. Webhook Server: Automatically restart process via `restart-webhook.sh`
 2. Other services: Report only (manual intervention needed)
+
+> The restart logic lives in `restart-webhook.sh` as a **separate script file**.
+> Do not inline the `pkill` + restart into a single command line: `pkill -f`
+> matches the invoking shell's own cmdline and SIGTERMs it, so the restart never
+> runs and the recovery silently reports success.
 
 ## Logs
 

@@ -13,7 +13,7 @@ description: What this skill does and when to use it.
 ---
 ```
 
-All 46 skills in this directory now carry that block, so every one of
+All 48 skills in this directory now carry that block, so every one of
 them is loadable by an agent runtime. The backlog below is empty; it
 is kept in the file so a future skill that arrives as a legacy markdown
 document has an obvious place to be tracked.
@@ -27,7 +27,7 @@ from this list and the warning goes away.
 
 _None. Every skill in `skills/` has valid frontmatter._
 
-## Already loadable (46)
+## Already loadable (48)
 
 - api-dev
 - api-retry
@@ -35,6 +35,7 @@ _None. Every skill in `skills/` has valid frontmatter._
 - benchmark-runner
 - bounty-scanner
 - bounty-verifier
+- browser-extension-business
 - browser-automation
 - ci-census
 - browser-automation-stealth

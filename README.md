@@ -3,6 +3,58 @@
 > A comprehensive developer toolkit for AI-assisted repository creation, testing, documentation, security auditing, performance benchmarking, prompt engineering, and infrastructure automation. Zero dependencies. Production-ready.
 
 
+### 🆕 Latest additions (2026-12-05 19:10 UTC) — a measurement that includes the measurer is not a measurement
+
+Two new skills, four skill merges, one new prompt, one new tool guide, one
+rewritten guide, one new report. **Nothing removed.**
+The cost tracker's estimator was reading the wrong baseline, and its own cron
+transcript was inside the window it was measuring.
+
+- **A measurement that includes the measurer is not a measurement.** The daily
+  cost report cron timed out after 10 minutes on a tracker that works: the run
+  re-executed it ~10 times, and each `report ... --json` costs 7-16s of SQLite
+  scanning. The repeated runs also inflated the figure being reported, because
+  the cron's own transcript sits inside the window — eight readings of the same
+  day moved 10.91 -> 24.67 USD.
+- **The estimator baseline depended on the report window.** `historyChars` was
+  accumulated from the window's start, so the 7-day window priced today's calls
+  against 7 days of session text: 1,781 shared calls cost $11.48 daily vs
+  $13.80 weekly. Fixed with `sessionCharsBefore()`. Verified: 1,848 shared
+  calls, **zero** price differences across windows.
+- **The scale and cap constants were stale after the baseline changed.**
+  `PROMPT_SCALE = 1.36` / cap 200K gave sum ratio 0.483, MAPE 51.7%. Re-derived:
+  **1.04 / 450K -> 0.997 / 0.4%**. Both were needed — the 200K cap bound on every
+  measured MiniMax-M3 main-session call (real prompts reach 431,507 tokens).
+- **The weekly breakdown grouped by UTC date** while every window is AST-based,
+  so a weekly row could never reconcile with the daily report. Fixed with
+  `astDate()`.
+- **The daily total recalculates to ~$24.67 instead of ~$11.65. That is not a
+  spend increase — it is the estimator correcting itself.**
+- **Two skills existed only in the workspace.** `falcon-health` (a read-only
+  gateway probe: three HTTP checks, cgroup memory and CPU, disk, primary model)
+  and `browser-extension-business` (validate demand before building a paid
+  extension; ships a researched competitor shortlist). Both are loadable
+  AgentSkills with valid frontmatter.
+- **The bounty scanner was sampling blind.** The 2026-12-05 scan produced zero
+  picks, but two farm repos took **119 of the 400 scoring slots**; a live
+  post-scan check found **152 open bounty issues in repos the scan never
+  sampled**. The per-source cap caps *sources*, not *repos* inside a source.
+- **The cost-tracker guide documented a tool that does not exist.** It said
+  `python cost_tracker.py`; there is no such file and no `model_cost_tracker`
+  package anywhere. The tracker is Node (`node tracker.js`). A guide whose
+  commands 404 is worse than no guide.
+- **Merged into `bounty-scanner`:** the *claimed bounties / sponsors that never
+  pay* gate (2026-10-29) and the *gate count measured before the gate ran*
+  invariant (2026-11-30) — both were missing from this copy.
+- **New:** `prompts/a-measurement-that-includes-the-measurer.md`,
+  `tools/model-cost-tracker-guide.md`, `reports/daily-trend-2026-12-05.md`,
+  `daily-updates/2026-12-05-evening.md`, `AGENTS.md`.
+- **Stats:** Prompts **187 -> 188**. Tool Guides **170 -> 171**. Daily Updates
+  **162 -> 163**. Reports **32 -> 33**. Skills **46 -> 48 loadable** (53 dirs).
+- Last verified 2026-12-05 19:10 UTC — `check_structure.py` -> 48 total, 48
+  loadable, 0 pending; `pytest tests/` -> 57 passed; `scan_skills.py` -> 0
+  unsuppressed.
+
 ### 🆕 Latest additions (2026-12-05 18:40 UTC) — a path rule that does not resolve the path is a rule about a string
 
 One new repo (`tiny-mcp-filter` 0.2.0, three real defects fixed), two prompts,
@@ -1759,23 +1811,23 @@ open skills/repo-creator/SKILL.md
 
 | Category | Count | Last Updated |
 |----------|-------|-------------|
-| Skills | 46 loadable / 51 dirs | 2026-12-05 |
-| Prompts | 187 | 2026-12-05 |
+| Skills | 48 loadable / 53 dirs | 2026-12-05 |
+| Prompts | 188 | 2026-12-05 |
 | Commands | 5 | 2026-07-23 |
-| Tool Guides | 170 | 2026-12-05 |
+| Tool Guides | 171 | 2026-12-05 |
 | Agents | 3 | 2026-07-23 |
 | Orchestrators | 1 | 2026-07-23 |
 | Scripts | 7 | 2026-11-23 |
-| Daily Updates | 162 | 2026-12-05 |
-| Reports | 32 | 2026-11-10 |
+| Daily Updates | 163 | 2026-12-05 |
+| Reports | 33 | 2026-12-05 |
 | tiny-* Ecosystem Repos | 141 | 2026-12-05 |
 | Additional hussain-alsaibai Repos | 47 | 2026-12-05 |
 
-**Every row above was re-derived from the tree on 2026-12-05 18:40Z**
-(`ls prompts/*.md | wc -l` → 187, `ls tools/*.md | wc -l` → 170,
-`ls daily-updates/*.md | wc -l` → 162, `ls -d skills/*/ | wc -l` → 51,
-`ls skills/*/SKILL.md | wc -l` → 46; `scripts/check_structure.py` →
-46 total, 46 loadable, 0 pending). The 2026-11-30 commit edits this table and
+**Every row above was re-derived from the tree on 2026-12-05 19:10Z**
+(`ls prompts/*.md | wc -l` -> 188, `ls tools/*.md | wc -l` -> 171,
+`ls daily-updates/*.md | wc -l` -> 163, `ls -d skills/*/ | wc -l` -> 53,
+`ls skills/*/SKILL.md | wc -l` -> 48; `scripts/check_structure.py` ->
+48 total, 48 loadable, 0 pending). The 2026-11-30 commit edits this table and
 the prose above it in the same commit, because the previous drift was exactly
 that: prose counts updated, table left standing. The table was accurate on its own
 2026-11-23 date; what failed is that the 2026-11-26 17:00Z commit edited the
@@ -1784,6 +1836,14 @@ number left standing beside the correction" sibling this README already warns
 about. `tiny-*` counts are from
 `gh repo list hussain-alsaibai --limit 300 --json name` → **141** of 188
 repos (the 137 was a hand-maintained list, not an API count).
+
+**The `tiny-*` count is 141 while the API reports 140 names starting with
+`tiny-`.** The split is deliberate and it is `fast-cache`: the ecosystem index
+treats `fast-cache` and `snapdb` as siblings (the `update_ecosystem_links.py`
+sibling list carries both), so the ecosystem row counts 140 `tiny-`-prefixed
+repos + `fast-cache` = 141, and the additional row counts the other 47.
+141 + 47 = 188, which is the whole account. Re-derived on 2026-12-05 against
+`gh repo list hussain-alsaibai --limit 500` (188 repos, 2 private).
 
 **The table was three weeks stale when this run found it** — the last edit
 was 2026-11-30, and the 2026-12-01, 2026-12-02 and 2026-12-05 commits all
@@ -2317,6 +2377,7 @@ Production-tested tools and libraries built by this team:
 | [tiny-cost-ledger](https://github.com/hussain-alsaibai/tiny-cost-ledger) | Zero-dependency LLM cost ledger with multi-period budgets and alert hooks | ⭐0 | Python |
 | [tiny-cost-tracker](https://github.com/hussain-alsaibai/tiny-cost-tracker) | Per-agent cost tracking with token budgeting — LLM calls, embeddings, tool invocations | ⭐0 | 0 |
 | [tiny-diff](https://github.com/hussain-alsaibai/tiny-diff) | Zero-dependency patch, diff, and three-way merge library for Python | ⭐0 | Python |
+| [tiny-dist-audit](https://github.com/hussain-alsaibai/tiny-dist-audit) | Deterministic release-artifact manifests and drift detection for Python wheels and sdists. Zero dependencies | ⭐0 | Python |
 | [tiny-eval](https://github.com/hussain-alsaibai/tiny-eval) | Zero-dependency sandboxed expression evaluator for Python — like eval() but safe. For dynamic configs, rule engines, and agent tool parameters | ⭐0 | Python |
 | [tiny-evaluator](https://github.com/hussain-alsaibai/tiny-evaluator) | Zero-dependency LLM evaluation harness for AI agents and tool-using systems | ⭐0 | Python |
 | [tiny-event-bus](https://github.com/hussain-alsaibai/tiny-event-bus) | In-process pub/sub event bus for Python | ⭐0 | 0 |
@@ -2368,6 +2429,7 @@ Production-tested tools and libraries built by this team:
 | [tiny-tool-cache](https://github.com/hussain-alsaibai/tiny-tool-cache) | Zero-dependency cache for LLM and tool-call results - stdlib only, TTL, LRU, namespacing | ⭐0 | Python |
 | [tiny-tool-registry](https://github.com/hussain-alsaibai/tiny-tool-registry) | Zero-dependency dynamic tool registry with versioning, discovery, and hot-reload for AI agents | ⭐0 | Python |
 | [tiny-tool-result](https://github.com/hussain-alsaibai/tiny-tool-result) | Structured tool-call result handling for AI agents — normalize, validate, truncate, redact | ⭐0 | 0 |
+| [tiny-trace-ctx](https://github.com/hussain-alsaibai/tiny-trace-ctx) | W3C Trace Context propagation, stdlib-only. Zero dependencies | ⭐0 | Python |
 | [tiny-trace-otel](https://github.com/hussain-alsaibai/tiny-trace-otel) | Tiny, stdlib-only OpenTelemetry-compatible OTLP/HTTP tracing exporter for Python | ⭐0 | Python |
 | [tiny-tracer](https://github.com/hussain-alsaibai/tiny-tracer) | OpenTelemetry-style distributed tracing for AI agents. Zero deps, single file | ⭐0 | Python |
 | [tiny-watch](https://github.com/hussain-alsaibai/tiny-watch) | Zero-dependency file watcher with debounce, coalescing, and glob filtering for Python | ⭐0 | Python |

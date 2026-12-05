@@ -1,7 +1,7 @@
 ---
 name: bounty-scanner
 description: Scan GitHub for official cash bounty and non-cash contributor-task issues, score them 0-100, and auto-reject scam patterns before ranking targets. Use when hunting for paid or mergeable open-source issues to work on, or when checking whether the bounty market is real or saturated.
-last_verified: 2026-12-01
+last_verified: 2026-12-05
 ---
 
 # Bounty Scanner
@@ -238,6 +238,100 @@ Run the regression tests after touching this logic:
 node test-contributor-tasks.js   # 43 checks, all must pass
 ```
 
+## Claimed bounties and sponsors that never pay (added 2026-10-29)
+
+Two gates, both added after caley-io/marketing#1 ($50, Algora) was called
+"the first real target in a week". It was worth nothing, and it was the most
+contested bounty in its repo's history.
+
+### 1. A /claim is competition
+
+The old competition score counted open PRs and /attempt comments. It did not
+count /claim, which is the literal token the platform uses to mark a bounty
+claimed. On caley#1, **6 open PRs carried /claim #1** and 7 people had
+posted /attempt #1 over two years.
+
+- countClaimComments() counts **distinct claimants**, not comments.
+- A claim is "/claim #N" on **its own line**. The platform bot quotes the same
+  token inline as instruction text ("submit a pull request that includes the
+  text /claim #1"), so inline-code occurrences are excluded and the bot is
+  skipped entirely.
+- MAX_CLAIMS = 2. Two or more claimants is a hard reject; one claim counts
+  as one attempt-equivalent of competition.
+
+### 2. A sponsor that has never paid is not income
+
+An Algora sponsor org that has never awarded anything will not pay. The org
+page prints "Total awarded $X, N payouts".
+
+- algoraSponsorPayoutHistory() reads that line; zero-payout sponsors are
+  rejected with the reason recorded on the candidate.
+- Applied to the **shortlist only** (one page fetch per candidate is not
+  affordable across 250 candidates) and to **Algora cash bounties only**.
+- **Fails open**: an unreachable page returns null and the candidate is kept.
+  An unreachable page is not evidence of a zero-payout sponsor.
+
+Two implementation details that are easy to get wrong:
+
+- **The sponsor is not the repo owner.** caley#1's sponsor is Magnet-wtf; the
+  repo owner is caley-io, which has no Algora page at all. The real sponsor
+  comes from the bot comment ("bounty created by Magnet-wtf" / the fund=
+  query param), via algoraSponsorHandle().
+- **Algora 301-redirects** console.algora.io/org/<handle> to
+  algora.io/<handle>, and Node's http client does not follow redirects. The
+  scanner's htmlGet() does not either, so the unfollowed response is a 301
+  stub with no payout numbers. htmlGetFollowingRedirects() follows up to 5
+  hops.
+
+Verified live on 2026-10-29:
+
+| org | result |
+|-----|--------|
+| Magnet-wtf | {awarded: 0, payouts: 0} -> rejected |
+| tscircuit | {awarded: 20419, payouts: 707} -> passes |
+| caley-io (repo owner, not sponsor) | null -> fail open |
+| unknown org | null -> fail open |
+
+## A gate count measured before the gate ran (fixed 2026-11-30)
+
+The 2026-11-30 scan reported `scored_count: 0`, `top: []`, and
+`gate_counts: {scored: 6, shortlisted: 6, survived_gates: 3}` in the same
+file. Three candidates "survived" a scan that produced no picks. Two separate
+defects, both about the audit trail rather than about picking:
+
+**1. `survived_gates` was computed before the farm gate.** `gate_counts` is
+built from `shortlist.filter(c => !c._reject)` at the competition/sponsor
+phase; the farm gate then runs on `scored` and drops candidates without
+touching `gate_counts`. So the number named the PRE-farm population. The
+patch recomputes `gate_counts.survived_gates = scored.length` after the farm
+gate, so it equals `top.length` and `scored_count` by construction.
+
+**2. Shortlist deaths never reached the reject list.** Contested, stale, and
+zero-payout-sponsor kills set `cand._reject`/`_rejectReason` but nothing
+pushed them into `rejected` — and the strip loop deletes `_rejectReason`
+before persisting. The only surviving record was three integers in
+`gate_counts`, with no repo and no sentence attached. On 2026-11-30 that
+meant "1 contested, 2 stale" and no way to check whether either call was
+right. Each is now pushed with a stable flag (`contested`, `stale`,
+`sponsor_no_payouts`) and `reasonKey()` keys them by flag, not by rendered
+sentence — "3 open PRs targeting this bounty" and "9 open PRs" are one gate.
+
+The invariant to check on any zero-pick day:
+
+```
+contested + stale + sponsor + farm_flagged_no_stars + survived_gates == scored
+```
+
+`test-gate-count-order.js` asserts it, asserts the zero-pick report names the
+farm kills, and includes an over-correction guard (a healthy scan with two
+picks must not be rewritten to zero).
+
+**The lesson worth keeping:** `survived_gates: 3` and `top: []` were both in
+the same JSON, 40 lines apart. A count that is computed at one point in a
+pipeline and read as if it described the end of that pipeline is not a stale
+number — it is a number about a different population. When a report says
+"0 survived", check whether the count was taken before or after the last
+gate that could kill something.
 ## The quota-death bug: "unmeasured" read as "malicious" (fixed 2026-10-24, late)
 
 The contributor-task sweep collected **300** issues and the scanner scored
@@ -706,3 +800,35 @@ constant that regime selects.** See
 
 **Last verified:** 2026-12-01 — authenticated scan, search quota observed at
 30/min, secondary limit reached and backed off 180s, page-loss line emitted.
+
+---
+
+## 2026-12-05: sampling blindness — farms eating the scoring budget
+
+The 2026-12-05 scan produced zero picks, but not because the market was
+empty. Two "bounty farm" repos (`limitlessprojects/Go-Hybrid` and
+`zkp2p/peer-link`) contributed **119 of the 400 slots** in the scoring sample.
+
+The sample is sliced from `withDollar` (the concatenation of all sources),
+and those farms are extremely prolific (900+ issues), so they dominate the
+sample. Real repos with fewer issues (EdgeChains, Gitea) are pushed out of
+the 400-slot window before they are ever scored.
+
+**The fix (proposed):** cap slots per REPOSITORY during the `pickCandidates`
+phase, not just per platform. A single repo should not take more than 5% of
+the total scoring budget.
+
+Verified by manual live search: `arakoodev/EdgeChains#290` ($50, 435 stars)
+was open and clean, but never reached the 400-slot sample.
+
+**This is the same shape as `prompts/a-slot-budget-is-not-a-slice-budget.md`,
+one level up.** That prompt fixed the *contributor-task* bucket with
+`spreadAcrossRepos()`. The cash bucket still spends its whole window on
+whichever source has enough volume to fill it, and the per-source cap
+(`MAX_SOURCE_SHARE`) caps *sources*, not *repos* inside a source. A
+prolific repo is a source of one issue.
+
+**Last verified:** 2026-12-05 — 10,300 official bounty issues scanned; 6
+scored, 6 shortlisted, 0 survived. All 6 deaths accounted for (1 contested,
+2 stale, 3 farm). A post-scan check with the live Search API found **152**
+open bounty issues in repos the scan never sampled.
