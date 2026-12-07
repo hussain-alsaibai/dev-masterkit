@@ -85,12 +85,55 @@ a sample cannot tell you the rate.
 Three places say MIT. None of them was the licence. **The one that counts
 is the file a machine reads.**
 
+## A finding recorded once is not a finding checked twice
+
+The 2026-12-05 sweep found **six** repos with a broken LICENSE and fixed
+them. On 2026-12-07 the same sweep over the whole fleet found **seven more
+still broken** — the same defect, in repos the first sweep had not reached,
+because the first sweep only looked at the repos that were **new that day**.
+
+The six that were fixed and the seven that were not are the same class of
+repo: a scaffold created by the same run. Fixing the new ones and stopping
+there leaves the older ones in the same state, and the next sweep finds them
+again.
+
+> **The fix is one file per repo. The habit is one sweep per fleet, per
+> finding.** Apply a rule to the population, not to the day's batch.
+
+## A missing LICENSE file is the same defect wearing a different hat
+
+26 of the 165 repos had **no LICENSE file at all**. GitHub reports those as
+`spdx_id: null`, not `NOASSERTION`, so a sweep that only looks for
+`NOASSERTION` misses every one of them.
+
+A census has to ask two questions:
+
+```bash
+# 1. the file exists but is not the licence
+lic=$(gh api repos/O/N --jq '.license.spdx_id')
+[ "$lic" = "NOASSERTION" ] && echo "$N: stub or truncated"
+
+# 2. there is no file at all
+[ "$lic" = "null" ] && echo "$N: no licence file"
+```
+
+**And before writing a licence, read the repo's own intent.** 23 of the 26
+declared MIT somewhere — in the README, in `pyproject.toml`, in
+`package.json`, or as a badge. Each got the full MIT text with the holder
+it already stated. The other three (`openclaw-workspace`,
+`modelscan-bypass-poc`, `tiny-mem`, `zz-protection-test`) stated
+nothing, and **choosing a licence for those is a decision, not a repair** —
+putting MIT on a security-research PoC without deciding what it means is the
+same error as shipping a stub.
+
 ## Checklist
 
 - [ ] `wc -c LICENSE` — a real MIT is ~1070 bytes
 - [ ] `gh api repos/O/N --jq '.license.spdx_id'` → `MIT`
 - [ ] the copyright holder matches the owner of the repo
 - [ ] the file is not a pointer to another repo's LICENSE
+- [ ] the repo has a LICENSE file **at all** (`spdx_id: null` is a failure too)
+- [ ] the repo's own README/packaging says the same licence you wrote
 - [ ] every repo in the fleet, not the ones you remember
 
 ## Related

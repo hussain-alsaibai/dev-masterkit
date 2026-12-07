@@ -218,6 +218,35 @@ applied to six others. The prompt says the fix is one file per repo. The
 reason it did not spread is that the fix was applied to the repos that were
 **new that day**, and the sweep was not repeated.
 
+### Repaired the same day
+
+All seven were fixed on 2026-12-07, each checked for its own stated intent
+first, and each verified by reading the API back:
+
+| repo | before | after | API says |
+|---|---|---|---|
+| `snapdb-cli` | 4 B | 1,074 B | **MIT** |
+| `repo-security-scanner` | 244 B | 1,074 B | **MIT** |
+| `dev-tools-comparison` | 815 B | 1,073 B | **MIT** |
+| `tiny-mcp-observability` | 815 B | 1,073 B | **MIT** |
+| `tiny-mq` | 8 B | 1,074 B | **MIT** |
+| `tiny-task-runner` | 17 B | 1,074 B | **MIT** |
+| `tiny-statemachine` | 18 B | 1,074 B | **MIT** |
+
+**23 more repos declared MIT in their own README or packaging metadata but
+had no LICENSE file at all.** Those got the full MIT text too, with the
+copyright holder the repo already stated.
+
+**Fleet census after the repair: 165 non-fork repos, 161 MIT, 4 with no
+licence.** The four are the ones where no licence was ever stated:
+`openclaw-workspace` (a workspace mirror), `modelscan-bypass-poc` (a
+security-research PoC), `tiny-mem` (a one-file stub) and
+`zz-protection-test` (a scratch repo by its own description).
+
+**Choosing a licence for those is a decision, not a repair.** Putting a
+licence on a security-research PoC without deciding what it means is exactly
+what this repo's own rules warn against.
+
 See `prompts/a-license-file-without-the-licence-is-not-a-licence.md` and
 `prompts/a-green-badge-can-hide-a-failed-job.md`.
 

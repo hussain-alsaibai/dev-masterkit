@@ -45,7 +45,7 @@ had measured.
   registry returned **"server.json is valid"**, exit 0, for a remote-only
   entry under our namespace with **no npm package at all**. So the missing
   npm token blocks the package-based path only.
-- **Seven repos have a broken licence, and three of them are not licences.**
+- **Seven repos had a broken licence, and three of them were not licences.**
   Every one of the 165 non-fork repos was read through the API: 132 MIT,
   **7 NOASSERTION**, **26 with no licence detected**. `snapdb-cli`'s LICENSE
   is 4 bytes (`MIT\n`); `tiny-mq`'s is 8 bytes (`tiny-mq\n`);
@@ -55,7 +55,25 @@ had measured.
   text that is truncated — a full MIT is **1,073 bytes**. This is the
   2026-12-05 finding **still live in four repos** five weeks later, because
   the fix was applied to the repos that were new that day and the sweep was
-  not repeated.
+  not repeated. **All seven were repaired the same day**, each checked for
+  its own stated intent first: 4 B -> 1,074 B, 8 B -> 1,074 B, 17 B ->
+  1,074 B, 18 B -> 1,074 B, 244 B -> 1,074 B, and the two 815 B files ->
+  1,073 B. Verified by reading the API back: **all seven now report
+  `spdx_id: MIT`**.
+- **23 more repos declared MIT in their own README or packaging metadata but
+  had no LICENSE file at all** - `tiny-ai-workflow`, `tiny-callback`,
+  `tiny-circuit`, `tiny-idempotency`, `tiny-mcp-server`,
+  `tiny-semantic-cache`, `tiny-state`, `tiny-tool-registry`, `tiny-watch`,
+  `tiny-metrics`, `tiny-feature-flags`, `tiny-tracer`, `tiny-webhook`,
+  `tiny-agent-service`, `tiny-timeout`, `dev-tools-trends-2026-q3`,
+  `dev-tools-trends-2026-q4`, `claw-token`,
+  `state-of-ai-agent-tooling-2026`, `mcp-server-registry`,
+  `agent-security-patterns-2026`, `agent-architecture-patterns-2026`. Each
+  got the full MIT text with the holder it already stated. **Fleet census
+  after the repair: 165 repos, 161 MIT, 4 with no licence** - and those four
+  (`openclaw-workspace`, `modelscan-bypass-poc`, `tiny-mem`,
+  `zz-protection-test`) are the ones where **no licence was ever stated**,
+  which is a decision, not a repair.
 - **Two first-party scanners now compete with our bounty workflow.**
   `openai/codex-security` (14,605 stars) scans, validates, **generates
   patches** and exports SARIF. `anthropics/oss-scanner` (1,925 stars, **560
