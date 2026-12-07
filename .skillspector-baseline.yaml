@@ -1,3 +1,25 @@
+# 2026-12-07 sync: regenerated at 2.13.1 after the 2026-12-07 sync edited one skill
+# file (external-pr-rebase-and-maintenance/SKILL.md) and added no new skills.
+# SkillSpector v2 fingerprints bind to the sha256 of the whole component, so the
+# finding on the edited file stopped matching the 2026-12-05 baseline and CI
+# reported 1 finding "not covered by the baseline". CI was right: the reviewed
+# text moved, so the old review no longer applied to the bytes on disk.
+#
+# Exactly ONE fingerprint changed. The (rule_id, file) pair set was compared
+# programmatically before and after: IDENTICAL, 131 entries both ways, one hash
+# swapped. No finding was accepted blindly and no reviewed finding was dropped.
+# The reviewed header and the glob rules section are preserved byte-for-byte;
+# only the one fingerprint hash and its reason string changed.
+#
+# The ONE re-issued finding is TM1 on external-pr-rebase-and-maintenance/SKILL.md,
+# the 'git push --force-with-lease=<branch>:<exact-old-sha>' line in Step 4.
+# It was reviewed, not blindly accepted: the command is the SAFEST form of a
+# force-push - it is pinned to the exact SHA the rebase was made from and it
+# fails if anyone else moved the branch. The surrounding prose already says
+# "Never a bare --force". The rule matches the literal token --force
+# inside --force-with-lease. The same line was reviewed and accepted in the
+# 2026-11-24 baseline.
+#
 # 2026-12-05 (evening sync): regenerated at 2.13.1 after the 2026-12-05 evening
 # sync edited four skill files (bounty-scanner, model-cost-tracker, pr-monitor,
 # health-monitor) and added two (falcon-health, browser-extension-business).
@@ -651,10 +673,10 @@ fingerprints:
   file: disk-prune-that-actually-frees/SKILL.md
   reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
 
-- hash: sha256:b2b01d1d47d8cddd956994d3298c755018f82e60db17c14fd7ca5987a5d8d6fe
+- hash: sha256:f26bfea8ca1ca09ccdc27b21c3098767be1ce7818a0e155d66a8920c11d70dc2
   rule_id: TM1
   file: external-pr-rebase-and-maintenance/SKILL.md
-  reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
+  reason: "Regenerated 2026-12-07 at 2.13.1: the 2026-12-07 sync edited this file, so the sha256-bound fingerprint re-issued. Reviewed, not blindly accepted. The finding is the Step 4 line 'git push --force-with-lease=<branch>:<exact-old-sha> origin <branch>' - the SAFEST form of a force-push: it is pinned to the exact SHA the rebase was made from and it fails if anyone else moved the branch. The surrounding prose already says Never a bare --force. The rule matches the literal token --force inside --force-with-lease. The pair set was compared programmatically before and after: identical, 131 entries both ways"
 
 - hash: sha256:2fc1b803ba8ace1d4428daa45804fd1d9646737d554a5d5a8215dd8a761245c8
   rule_id: TM1

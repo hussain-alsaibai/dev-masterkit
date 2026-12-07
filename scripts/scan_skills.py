@@ -130,9 +130,16 @@ def baseline_version():
             "  skillspector baseline ./skills -o .skillspector-baseline.yaml --no-llm"
             % os.path.relpath(BASELINE, ROOT)
         )
+    # Read the WHOLE file, not a head slice. The baseline's version key sits
+    # below its review header, and the header grows every time a sync records
+    # why it re-issued a fingerprint. Reading only the first 4096 bytes meant
+    # that once the header passed that mark, this check failed with "the
+    # baseline has no 'scanner_version:' key" - a message that blames the file
+    # for a limit the file never had. On 2026-12-07 the header reached 4652
+    # bytes and the check went red on a baseline that was perfectly valid.
     with open(BASELINE, encoding="utf-8") as fh:
-        head = fh.read(4096)
-    m = re.search(r"^scanner_version:\s*(\S+)", head, re.MULTILINE)
+        text = fh.read()
+    m = re.search(r"^scanner_version:\s*(\S+)", text, re.MULTILINE)
     if not m:
         fail("the baseline has no 'scanner_version:' key")
     return m.group(1).strip()

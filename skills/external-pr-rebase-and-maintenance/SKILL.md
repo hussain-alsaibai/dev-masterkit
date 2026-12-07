@@ -5,7 +5,7 @@ description: "Resolve a CONFLICTING external PR against a moved upstream - class
 
 # external-pr-rebase-and-maintenance — keep a shared PR mergeable without losing anyone's work
 
-**Last verified:** 2026-11-10
+**Last verified:** 2026-12-07
 
 A procedure for the maintenance half of an external contribution: a PR that is
 open, reviewed, and has gone `CONFLICTING` because upstream moved. The work was
@@ -111,6 +111,29 @@ Sequence: post the acknowledgment for the new SHA -> wait for it to go
 Naming a red as a human action is a completed piece of work. Retrying around a
 CLA signature is not.
 
+### A CLA check that stays `pending` may be reading the commit author
+
+On 2026-12-07 the `AgenticResourceRegistry` CLA check sat `pending` after a
+clean, conflict-free rebase. The rebase was not the cause: **one of the six
+commits was authored by the legacy `alsaibaiclaw` identity**, and the check
+matches the commit author, not the account the PR was opened under.
+
+```bash
+git rebase --exec 'git commit --amend --no-edit --author "hussain-alsaibai <hussain.alsaibai@gmail.com>"' <base>
+```
+
+After the re-author the check moved to `success`.
+
+**A check that never resolves is a check that is reading something you did not
+change.** Read what the check reads before you retry it.
+
+### `action_required` with zero jobs is a gate, not a failure
+
+After the 2026-12-07 rebase of `kyegomez/swarms#3880`, the upstream CI
+reported `action_required` with **0 jobs**. The jobs never started, so nothing
+failed — it is the maintainer's fork workflow-approval gate. Only
+`conclusion: failure` on a run with real jobs is a red.
+
 ## Step 7 — out-of-scope findings go upstream, not into the PR
 
 If a review finding is real but fixing it means changing the guest process
@@ -130,6 +153,30 @@ without turning a reviewed PR into an unreviewable refactor.
   measured.
 - **Fixing an out-of-scope finding in the PR** — swaps a mergeable PR for a
   design debate.
+- **Rebasing onto a dormant upstream** — `revertinc/revert` had not pushed
+  since 2025-04 and carried 10 competing Workday PRs. A rebase there proves
+  nothing; the honest state is "open, waiting on an inactive maintainer".
+- **Keeping a hunk upstream already made obsolete** — on 2026-12-07 the
+  swarms PR corrected a `logs` attribute that upstream had removed in #3886.
+  Dropping the hunk is correct; keeping it claims a defect that no longer
+  exists.
+- **Measuring a baseline under the wrong dependency set** — `typer 0.29`
+  (installed by default here) faked **110** failures in the ARR suite; the
+  repo's own pin `typer>=0.12.0,<0.29` cut it to **41**, and the same 41
+  reproduced on upstream `main`. Read the repo's pin before you count.
+
+## Step 8 — a dormant upstream is not a problem you can fix
+
+Before spending a day on a rebase, check two things about the upstream:
+
+1. **When did it last push?** `revertinc/revert` last pushed **2025-04**.
+2. **How many competing PRs exist for the same change?** Ten Workday PRs
+   (#703, #706, #711, #713, #715, #674, #675, #676, #687, #690) on one
+   dormant repo is a queue nobody is servicing.
+
+When both answers are bad, the correct output is a **note in the report**, not
+a rebased branch. A PR that stays open against an inactive maintainer is
+honest; a PR you force-pushed 200 times is noise.
 
 ## Verification log
 
@@ -139,3 +186,8 @@ without turning a reviewed PR into an unreviewable refactor.
 | 2026-11-10 | `amd/gaia#6589` | upstream deleted our workflow, renamed a loader | rebased, `MERGEABLE`, 2376 passed |
 | 2026-11-10 | `AgenticResourceRegistry#2027` | additive test conflict, AI-policy repo | rebased, `MERGEABLE`, CLA pending (human) |
 | 2026-11-10 | `boxlite#2513` | out-of-scope finding from review | filed upstream, maintainer acknowledged |
+| 2026-12-07 | `kyegomez/swarms#3880` | stale base (`master` from 2026-11-29), docstring defaults wrong | rebased onto `master` (5bc0d493), defaults **AST-verified** against `__init__`, one obsolete hunk dropped, head `e649e0ed`, `mergeable: true` |
+| 2026-12-07 | `kyegomez/swarms#3877` | duplicate of #3880, same commit, `dirty` | **closed**, orphan branch `docs/swarm-router-defaults` deleted |
+| 2026-12-07 | `AgenticResourceRegistry#2027` | 45 commits behind `main`; CLA stuck `pending` | rebased onto `main` (7143ff49), 6 commits **re-authored** to `hussain-alsaibai`, CLA -> `success`, head `3306f53d`, `mergeable: true` |
+| 2026-12-07 | `Bearer/bearer#2080` | stale base (`main` from 2026-11-19) | rebased onto `main` (fe001dfa), `gofmt -l` clean, head `1e39c98f`, `mergeable: true` |
+| 2026-12-07 | `revertinc/revert#706` | upstream dormant since 2025-04, 10 competing PRs | **left open on purpose** — a rebase proves nothing there |

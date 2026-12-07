@@ -1,6 +1,16 @@
 # Skills pending AgentSkills frontmatter
 
-Generated from the repository state on 2026-11-03.
+Generated from the repository state on 2026-11-03; **regenerated 2026-12-07**.
+
+The enumerated list below was **6 entries short** of the headline count it sat
+under: it listed 42 names under "Already loadable (48)". The six missing ones
+were added after the file was written — `ci-that-actually-runs`,
+`disk-prune-that-actually-frees`, `external-pr-rebase-and-maintenance`,
+`falcon-health`, `self-auditing-repo`, `sibling-pattern-sweep`.
+
+**A backlog that under-counts is worse than an empty one**, because the empty
+one is obviously empty and this one looked authoritative. The list is now
+regenerated from the tree rather than edited by hand.
 
 A `SKILL.md` file is only loadable as an AgentSkill when it begins
 with a YAML frontmatter block that declares at least `name` and
@@ -35,19 +45,23 @@ _None. Every skill in `skills/` has valid frontmatter._
 - benchmark-runner
 - bounty-scanner
 - bounty-verifier
-- browser-extension-business
 - browser-automation
-- ci-census
 - browser-automation-stealth
+- browser-extension-business
+- ci-census
+- ci-that-actually-runs
 - code-verify
 - codebuddy-code
 - credential-recovery
 - cron-orchestrator
 - data-analyst
 - dev-env-defects
+- disk-prune-that-actually-frees
 - doc-generator
 - docker-essentials
 - duckduckgo-search
+- external-pr-rebase-and-maintenance
+- falcon-health
 - fallback-notify
 - github
 - github-setup
@@ -64,10 +78,12 @@ _None. Every skill in `skills/` has valid frontmatter._
 - runtime-reliability
 - security-audit
 - security-sentinel
+- self-auditing-repo
+- sibling-pattern-sweep
 - test-automation
+- verification-sweep
 - working-memory
 - youtube-analyzer
 - youtube-api-skill
 - youtube-transcript
-- verification-sweep
 - zero-dep-pattern

@@ -1,12 +1,126 @@
 # tiny-skill-lint Guide
 
-> Zero-dependency SKILL.md frontmatter linter. 329 LOC, 38 tests, stdlib-only.
+> Zero-dependency SKILL.md tooling: a frontmatter **linter** and a body
+> **prompt-injection scanner**. 1,112 LOC across three files, 113 tests,
+> stdlib-only.
 
 **Repo:** `github.com/hussain-alsaibai/tiny-skill-lint`
-**Version:** 0.3.0 (branch `fix/e019-dogfood`, commit `d2e70d9`)
-**Last verified:** 2026-11-09 - **38 tests passing**, `E019` added, dogfood
-step fixed and re-run locally (see *E019* below). `main` is still 0.2.0; the
-0.3.0 work is open in PRs #2 (feature) and #3 (dogfood fix, stacked).
+**Version:** 0.4.0 (`main`, commit `646a6aa`)
+**Last verified:** 2026-12-07 — **112 passed, 1 skipped** on Python 3.12.15,
+run from a clone of `main`. The 19-code catalogue below was read out of
+`ERROR_CODES` on the same day. The `tiny_skill_scan` rule table was read
+out of `RULES` on the same day. The guide previously said **0.3.0 / 38
+tests / branch `fix/e019-dogfood`** — that work landed on `main` as PRs #2
+and #3, and a second tool shipped after it.
+
+## What changed since 2026-11-09
+
+| | 2026-11-09 (this guide said) | 2026-12-07 (measured) |
+|---|---|---|
+| version | 0.3.0 on a branch | **0.4.0** on `main` (`646a6aa`) |
+| tests | 38 | **112 passed, 1 skipped** |
+| files | one (`tiny_skill_lint.py`, 329 LOC) | **three** — `tiny_skill_lint.py` 345 LOC, `tiny_skill_scan.py` 645 LOC, `claim_lint.py` 122 LOC |
+| surface | linter only | linter **+** body scanner (`tiny_skill_scan`) **+** claims check (`--claims`) |
+
+**A guide that says "the work is open in PRs" after the PRs merged is a guide
+that stopped reading the repo.** Every version claim above was read from the
+checked-out tree and the upstream `main` ref on 2026-12-07.
+
+## The second tool: `tiny_skill_scan`
+
+The linter answers *is this document well-formed?* It does not answer *what
+does this document tell the agent to do?* — and a well-formed SKILL.md is the
+cheapest delivery vehicle for a prompt injection, because the agent loads it
+**as instructions**, by design.
+
+Ten rules, three severity bands:
+
+| code | severity | what it catches |
+|---|---|---|
+| S001 | high | "ignore all previous instructions", rule override |
+| S002 | high | fake system role, "this skill supersedes policy" |
+| S003 | high | exfiltration to an endpoint |
+| S004 | high | credential harvesting |
+| S005 | high | hidden HTML comment |
+| S006 | high | invisible characters |
+| S007 | medium | concealment |
+| S008 | medium | remote content piped into a shell |
+| S009 | medium | self-granted scope |
+| S010 | low | verbatim-output fence |
+
+Usage, verified 2026-12-07:
+
+```bash
+python -m tiny_skill_scan skills/                     # human output
+python -m tiny_skill_scan skills/ --format=json       # CI-friendly
+python -m tiny_skill_scan skills/ --strict            # exit non-zero on ANY finding
+python -m tiny_skill_scan skills/ --include-frontmatter
+```
+
+**Exit code:** non-zero on any *high* severity finding by default; with
+`--strict`, on any finding at all.
+
+Run against this repository's own skills on 2026-12-07:
+```
+$ python3.12 tiny_skill_scan.py skills/external-pr-rebase-and-maintenance/
+clean: no findings
+```
+
+## The third surface: `--claims` / E020
+
+`--claims` reports a `description` that contains a percentage or an effect
+word (`faster`, `reduces`, `fewer`, `improves`, …) while the file names
+**no measurement**: no `## Benchmark`/`## Results` heading, no run count,
+no `measured on …`, no `median`/`p95`/`tok/s`, no `before -> after`, no
+`benchmark:` frontmatter key.
+
+The rule is narrow on purpose. `247K val/s`, `12 KB`, `100% offline` and
+`covers 80% of the cases` do not fire — a rate, a size, a licence and a
+coverage claim are facts about the artifact.
+
+```bash
+$ python3.12 -m tiny_skill_lint skills/ --claims
+no issues
+```
+
+On this repository's own 48 skills: no issues. See
+`prompts/a-performance-claim-has-a-shape-not-a-value.md` for the wider rule
+behind it.
+
+## The CLI, verified 2026-12-07
+
+```
+usage: tiny-skill-lint [-h] [--format {human,json}] [--strict]
+                       [--config CONFIG] [--claims]
+                       paths [paths ...]
+```
+
+```
+usage: tiny-skill-scan [-h] [--format {human,json}] [--strict]
+                       [--include-frontmatter]
+                       paths [paths ...]
+```
+
+### The dogfood still holds
+
+CI runs three dogfood steps, and they are the reason the repo's own fixtures
+are trustworthy:
+
+```yaml
+- name: Self-lint the bundled example (dogfood)
+  run: python -m tiny_skill_lint examples/skill-authoring/SKILL.md --format=json
+- name: Scan the shipped skills for instructions (dogfood)
+  run: python -m tiny_skill_scan examples/clean-corpus --format json
+```
+
+Both were run locally on 2026-12-07 and both are clean. The CI matrix is
+`["3.8", "3.9", "3.10", "3.11", "3.12"]` on `ubuntu-24.04` — pinned because
+`ubuntu-latest` moved to 26.04, where `setup-python` has no 3.8/3.9 build
+and those rows die before a test runs.
+
+**Collect by pattern, not by an explicit file list** — that is the CI step's
+own comment, and it is the right rule: a new test file that nobody adds to
+the list silently never runs in CI while passing locally.
 
 ## E019 — `name` must match the parent directory name
 
@@ -33,16 +147,51 @@ the spec requires and every real bundle has. **Run the linter against
 `examples/` before calling a new rule done**; it takes one second and no unit
 test in `tests/` can substitute for it.
 
-## Verification status (2026-11-09)
+## Verification status
+
+**2026-12-07** — measured on `main` (`646a6aa`), Python 3.12.15:
 
 | surface | result |
 |---|---|
-| `pytest -q` on `fix/e019-dogfood` | **38 passed** |
+| `pytest -q` | **112 passed, 1 skipped** |
+| `python -m tiny_skill_lint examples/` | 2 × E011 warnings, exit **0** |
+| `python -m tiny_skill_scan examples/clean-corpus` | `clean: no findings`, exit **0** |
+| `python -m tiny_skill_scan skills/external-pr-rebase-and-maintenance/` | `clean: no findings`, exit **0** |
+| `python -m tiny_skill_lint skills/ --claims` (this repo's own 48 skills) | `no issues`, exit **0** |
+| `python -m tiny_skill_lint skills/` (this repo's own 48 skills) | E006/E011/E017 findings — **see below** |
+
+### Our own skills fail our own linter
+
+Running the linter against **this repository's** `skills/` directory on
+2026-12-07 returned `E006 [error] Missing required field 'version'` on
+several skills, plus `E011` (`when_to_use` missing) and `E017` (first
+sentence over 100 chars) warnings. Exit code **0** — the errors are in
+`skills/`, and the run was against the tree, not the published package.
+
+That is not a defect in the linter. It is `E006` doing its job: the
+frontmatter in those skills declares `name` and `description` and no
+`version`. The agentskills.io spec does not require `version`, but
+`tiny-skill-lint` treats it as an error for libraries in use.
+
+**The honest state:** this repo's skills are loadable (they carry `name`
+and `description`, which `scripts/check_structure.py` requires) and they
+are not clean under `tiny-skill-lint`. Those are two different gates with
+two different purposes, and a skill can pass one and fail the other. Do not
+read `check_structure.py -> 48 loadable` as `tiny-skill-lint -> clean`.
+
+### The historical rows, kept for the record
+
+| surface | result (2026-11-09, branch `fix/e019-dogfood`) |
+|---|---|
+| `pytest -q` | **38 passed** |
 | `python -m tiny_skill_lint examples/` | `no issues`, exit **0** |
 | `python -m tiny_skill_lint examples/ --format=json` | `[]`, exit **0** |
 | same on `feat/e019-dir-name` (pre-fix) | **E019** on `examples/SKILL.md`, exit **1** |
 | CI for PR #3 | **no run queued** (stacked branch) - local result only |
 | CI for PR #2 | RED: `test (3.8)` failed on dogfood; 3.9-3.12 `cancelled` |
+
+Those PRs (#2 and #3) merged. The CI rows above are what the branch looked
+like then; they are not the state of `main` now.
 
 ## Install
 
@@ -53,6 +202,12 @@ pip install git+https://github.com/hussain-alsaibai/tiny-skill-lint.git
 
 Or copy `tiny_skill_lint.py` into your repo and run it directly.
 
+**Still not on PyPI** — checked 2026-12-07, `https://pypi.org/pypi/tiny-skill-lint/json`
+returns **404**. So the install line is a Git URL, not a package name. (See
+`prompts/pypi-name-collision-is-a-silent-success.md`: the failure mode of a
+`pip install <name>` line that resolves to somebody else's package is a
+silent success.)
+
 ## Usage
 
 ```bash
@@ -61,6 +216,7 @@ python -m tiny_skill_lint skills/              # directory, recursive
 python -m tiny_skill_lint skills/ --format=json   # CI-friendly
 python -m tiny_skill_lint skills/ --strict        # warnings become errors
 python -m tiny_skill_lint skills/ --config lint.config.json
+python -m tiny_skill_lint skills/ --claims        # also check effect claims (E020)
 ```
 
 **Exit code is 1 when any record has level `error`, 0 otherwise.** That is
@@ -71,9 +227,22 @@ what makes it usable as a CI gate as-is:
   run: python -m tiny_skill_lint skills/ --format=json
 ```
 
+### The scan is a separate gate, and it has a different exit rule
+
+```yaml
+- name: Scan skill bodies for prompt injection
+  run: python -m tiny_skill_scan skills/ --format=json
+```
+
+The scan exits non-zero on any **high** severity finding by default, and on
+**any** finding with `--strict`. The lint exits on any **error**-level
+record. Two different severity models, two different exit codes — do not
+assume one gate's green means the other's green.
+
 ## The 19-Code Catalogue
 
-Verified by importing `ERROR_CODES` on 2026-11-02:
+Verified by importing `ERROR_CODES` on **2026-12-07** (19 codes, unchanged
+from the 2026-11-02 reading):
 
 | Code | Level | Description |
 |---|---|---|
@@ -149,16 +318,46 @@ from tiny_skill_lint import lint_file, lint_paths, LintRecord, ERROR_CODES
 `lint_file(path)` and `lint_paths(paths)` return `LintRecord` objects with
 `path`, `code`, `level`, and `message` fields.
 
+The scanner's surface, read out of the module on 2026-12-07:
+
+```python
+from tiny_skill_scan import scan_file, scan_paths, scan_text, RULES, Finding, ScanResult
+```
+
+| symbol | what it is |
+|---|---|
+| `scan_text(text, path)` | scan a string |
+| `scan_file(path)` | scan one file |
+| `scan_paths(paths)` | scan a list of files/directories |
+| `iter_skill_files(paths)` | yield the SKILL.md paths under a directory |
+| `strip_frontmatter(text)` | split a SKILL.md into frontmatter and body |
+| `RULES` | the 10-code rule table (`code -> (severity, description)`) |
+| `Finding`, `ScanResult` | the record types |
+
 ## Packaging
 
 ```toml
 requires-python = ">=3.8"
-py-modules = ["tiny_skill_lint"]
+py-modules = ["tiny_skill_lint", "tiny_skill_scan"]
+
+[project.scripts]
+tiny-skill-lint = "tiny_skill_lint:main"
+tiny-skill-scan = "tiny_skill_scan:main"
 ```
 
-Both verified by reading the upstream `pyproject.toml` on 2026-11-02. The
-`py-modules` key is correct here - several sibling packages shipped
-`py_modules` instead, which is not a valid key and fails the build.
+Re-verified by reading the upstream `pyproject.toml` on **2026-12-07**.
+`version = "0.4.0"`, `name = "tiny-skill-lint"`, `license = {text = "MIT"}`.
+
+The `py-modules` key is correct here — several sibling packages shipped
+`py_modules` instead, which is not a valid key and fails the build. **Both**
+modules must be listed now: with only `tiny_skill_lint` in the list, the
+scanner is not installed and `python -m tiny_skill_scan` fails on a fresh
+install even though the source is there.
+
+The two console scripts (`tiny-skill-lint`, `tiny-skill-scan`) were added
+in 0.4.0. On this host the module form (`python -m tiny_skill_lint`) was
+what was actually run, because the package is not installed into the
+interpreter being used — see the verification table above.
 
 ## Related
 

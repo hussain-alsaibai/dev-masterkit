@@ -3,6 +3,116 @@
 > A comprehensive developer toolkit for AI-assisted repository creation, testing, documentation, security auditing, performance benchmarking, prompt engineering, and infrastructure automation. Zero dependencies. Production-ready.
 
 
+### 🆕 Latest additions (2026-12-07 13:40 UTC) — a stale base is not a stale change, and an empty namespace is not a publication
+
+Three new prompts, one new tool guide, one rewritten guide, one new report,
+one skill merged. **Nothing removed.**
+The fleet is green — 188 repos, 188 green, 0 red — so the real work today was
+the five *external* PRs that had gone stale, and the publishing gap nobody
+had measured.
+
+- **A stale base is not a stale change.** The repo-health sweep found five
+  self-authored external PRs in stale states while every one of our own
+  repos was green. Three were rebased onto their upstream's current default
+  branch and all ended `mergeable: true`; one duplicate was **closed** and
+  its orphan branch deleted; one was **left open on purpose** because that
+  upstream has not pushed since 2025-04 and carries ten competing PRs for
+  the same change — a rebase there proves nothing.
+- **The docstring fix was verified by parsing the code, not reading it.**
+  AST-parsing `SwarmRouter.__init__` printed the real defaults —
+  `output_type='dict'`, `multi_agent_collab_prompt=False` — against a
+  docstring claiming `"dict-all-except-first"` and `True`. **Both documented
+  lines were wrong.** One hunk was dropped: upstream had removed the `logs`
+  attribute in #3886, so the claim it corrected no longer existed.
+- **The CLA check was not waiting on the rebase — it was reading the commit
+  author.** One of the six ARR commits was authored by the legacy
+  `alsaibaiclaw` identity. Re-authoring all six turned the check green.
+- **A wrong local environment manufactures fake regressions.** `typer 0.29`
+  (installed by default here) produced **110** failures in the ARR suite;
+  the repo's own pin `typer>=0.12.0,<0.29` produced **41**; the same 41
+  reproduced on upstream `main`. The 110 was an artifact of the install.
+- **An empty registry namespace is not a publication.** The MCP Registry
+  search for `hussain-alsaibai` returned **0 servers** — the namespace
+  `io.github.hussain-alsaibai/*` is unclaimed. The search for
+  `context-bridge` returned a live entry for a **different product**
+  (`io.github.ModernFarm-hub/context-bridge`), and npm `context-bridge`
+  belongs to `memo-cn`, so our own package name cannot be published either.
+- **The publish path was verified, not inferred.** The official
+  `mcp-publisher` is a **release binary** on the registry repo (latest
+  `v1.8.23`, 2026-12-06) — *not* the npm package of the same name, which is
+  an unrelated browser-automation MCP server. The binary was downloaded and
+  run: `init` wrote a `server.json` template, and `validate` against the live
+  registry returned **"server.json is valid"**, exit 0, for a remote-only
+  entry under our namespace with **no npm package at all**. So the missing
+  npm token blocks the package-based path only.
+- **Seven repos have a broken licence, and three of them are not licences.**
+  Every one of the 165 non-fork repos was read through the API: 132 MIT,
+  **7 NOASSERTION**, **26 with no licence detected**. `snapdb-cli`'s LICENSE
+  is 4 bytes (`MIT\n`); `tiny-mq`'s is 8 bytes (`tiny-mq\n`);
+  `tiny-task-runner`'s is 17; `tiny-statemachine`'s is 18. Three files
+  contain the repo's name and nothing else. `repo-security-scanner` (244 B),
+  `dev-tools-comparison` (815 B) and `tiny-mcp-observability` (815 B) have MIT
+  text that is truncated — a full MIT is **1,073 bytes**. This is the
+  2026-12-05 finding **still live in four repos** five weeks later, because
+  the fix was applied to the repos that were new that day and the sweep was
+  not repeated.
+- **Two first-party scanners now compete with our bounty workflow.**
+  `openai/codex-security` (14,605 stars) scans, validates, **generates
+  patches** and exports SARIF. `anthropics/oss-scanner` (1,925 stars, **560
+  projects enrolled**) builds in an isolated VM with no Internet and emails the
+  maintainer a reproducer and a patch, with no disclosure window and no human
+  review. **None of our five tracked repos is enrolled, and none has a
+  `Dockerfile` or a `SECURITY.md`** — the two hard requirements.
+- **The `tiny-skill-lint` guide was a month stale.** It said 0.3.0 / 38 tests
+  / "the work is open in PRs #2 and #3". Measured against `main`
+  (`646a6aa`): **0.4.0, 112 passed, 1 skipped**, three files, 1,112 LOC — and
+  a second tool shipped behind them, `tiny_skill_scan`, a 10-rule
+  prompt-injection scanner for the skill **body**, because a well-formed
+  SKILL.md is the cheapest delivery vehicle for an injection.
+- **Our own skills fail our own linter.** `tiny_skill_lint` against this
+  repo's 48 skills returns `E006 [error] Missing required field 'version'` on
+  several. The linter is right and the spec does not require `version`:
+  **48 loadable** (`check_structure.py`) is not the same claim as
+  **lint-clean**. Both are now stated separately.
+- **Two repos are wrong in a way worth naming.** `tiny-mem`'s `main` branch
+  has exactly one file — a README containing `# tiny-mem`; the real
+  implementation sits unmerged on `feat/initial-prototype` from July. And
+  `tiny-safeexec`'s README still claims *"both repos declare `name =
+  "tiny-sandbox"`"* — measured today, `tiny-safeexec/pyproject.toml` says
+  `tiny-safeexec` and `tiny-sandbox/pyproject.toml` says `tiny-sandbox`. The
+  copy is still a copy; the justification is not.
+- **New:** `prompts/a-stale-base-is-not-a-stale-change.md`,
+  `prompts/a-wrong-local-env-manufactures-fake-regressions.md`,
+  `prompts/a-registry-namespace-is-not-a-registry-entry.md`,
+  `tools/mcp-registry-publishing-guide.md`,
+  `reports/daily-trend-2026-12-07.md`,
+  `daily-updates/2026-12-07.md`.
+- **Merged into** `external-pr-rebase-and-maintenance`: a *Step 8 — a dormant
+  upstream is not a problem you can fix*, three anti-patterns, the CLA-author
+  finding, the `action_required`-with-zero-jobs distinction, and five
+  verification-log rows.
+- **The scanner's own baseline check had a 4096-byte blind spot.** It read
+  only the first 4096 bytes of the baseline file, and the review header
+  grows every time a sync records why it re-issued a fingerprint. On
+  2026-12-07 the header reached **4,652 bytes** and pushed the
+  `scanner_version:` key past the window — so the check failed with "the
+  baseline has no 'scanner_version:' key" on a baseline that had the key.
+  **A check that blames the file for a limit the file never had.** Fixed by
+  reading the whole file, plus a regression test with a 6,600-byte header.
+- **A blind `skillspector baseline` regeneration wipes the review record.**
+  It replaces every `reason:` with "Accepted finding (auto-generated
+  baseline)" and drops the glob `rules:` section: **55,224 bytes with the
+  record, 24,225 without**. This is what AGENTS.md's "regenerate and *read the
+  diff*" is defending against. The baseline was restored and **one
+  fingerprint hash swapped by hand**; the pair set was compared
+  programmatically before and after — **identical, 131 entries both ways**.
+- **Stats:** Prompts **188 -> 191**. Tool Guides **171 -> 172**. Daily Updates
+  **163 -> 164**. Reports **33 -> 34**. Skills **48 loadable** (53 dirs,
+  unchanged). tiny-* **141 -> 140** and other repos **47 -> 48** — re-derived
+  from the API: **188 total**, and the previous pair was off by one each way.
+- Last verified 2026-12-07 13:45 UTC — `check_structure.py` -> 48 total, 48
+  loadable, 0 pending; `pytest tests/` -> **58 passed**; `scan_skills.py` -> 0
+  unsuppressed, 131 suppressed, scanner 2.13.1.
 ### 🆕 Latest additions (2026-12-05 19:10 UTC) — a measurement that includes the measurer is not a measurement
 
 Two new skills, four skill merges, one new prompt, one new tool guide, one
@@ -1811,19 +1921,24 @@ open skills/repo-creator/SKILL.md
 
 | Category | Count | Last Updated |
 |----------|-------|-------------|
-| Skills | 48 loadable / 53 dirs | 2026-12-05 |
-| Prompts | 188 | 2026-12-05 |
+| Skills | 48 loadable / 53 dirs | 2026-12-07 |
+| Prompts | 191 | 2026-12-07 |
 | Commands | 5 | 2026-07-23 |
-| Tool Guides | 171 | 2026-12-05 |
+| Tool Guides | 172 | 2026-12-07 |
 | Agents | 3 | 2026-07-23 |
 | Orchestrators | 1 | 2026-07-23 |
 | Scripts | 7 | 2026-11-23 |
-| Daily Updates | 163 | 2026-12-05 |
-| Reports | 33 | 2026-12-05 |
-| tiny-* Ecosystem Repos | 141 | 2026-12-05 |
-| Additional hussain-alsaibai Repos | 47 | 2026-12-05 |
+| Daily Updates | 164 | 2026-12-07 |
+| Reports | 34 | 2026-12-07 |
+| tiny-* Ecosystem Repos | 140 | 2026-12-07 |
+| Additional hussain-alsaibai Repos | 48 | 2026-12-07 |
 
-**Every row above was re-derived from the tree on 2026-12-05 19:10Z**
+**Every row above was re-derived from the tree on 2026-12-07 13:30Z.** The
+repo counts were re-derived from the GitHub API on the same day: **188 repos
+total** = 140 `tiny-*` + 48 other, of which 23 are forks. `tiny-mem` is the
+one `tiny-*` repo with no real code (its `main` branch holds a single README
+heading); the ecosystem prose below still says 133/134, and the API says 140
+exist / 139 have code.
 (`ls prompts/*.md | wc -l` -> 188, `ls tools/*.md | wc -l` -> 171,
 `ls daily-updates/*.md | wc -l` -> 163, `ls -d skills/*/ | wc -l` -> 53,
 `ls skills/*/SKILL.md | wc -l` -> 48; `scripts/check_structure.py` ->
@@ -2286,6 +2401,9 @@ dev-masterkit/
 | `a-path-rule-that-does-not-resolve-the-path-is-a-rule-about-a-string` | Resolve the path, then constrain it | A regex or `startswith` over a raw path; a traversal that starts with the allowed prefix | [NEW 2026-12-05] |
 | `a-missing-argument-is-not-a-rule-satisfied` | A rule about an argument is a requirement | A validator that treats an absent argument as a pass | [NEW 2026-12-05] |
 | `a-license-file-without-the-licence-is-not-a-licence` | A LICENSE file is read by a machine looking for specific sentences | A repo whose badge and pyproject say MIT but whose LICENSE grants nothing | [NEW 2026-12-05] |
+| `a-stale-base-is-not-a-stale-change` | A dirty PR is a statement about the base, not about the change | `mergeable_state: dirty` on a self-authored PR; upstream moved under the branch | [NEW 2026-12-07] |
+| `a-wrong-local-env-manufactures-fake-regressions` | Prove a failure is pre-existing under the environment the project declares | 41 failures on a PR that changed nothing; `typer 0.29` vs the repo's own pin | [NEW 2026-12-07] |
+| `a-registry-namespace-is-not-a-registry-entry` | An empty namespace is not a publication plan, and a name that resolves is not your name | An MCP server with zero registry presence; `context-bridge` owned by `memo-cn` | [NEW 2026-12-07] |
 
 ## 🏗️ Our Tools
 
@@ -2332,6 +2450,7 @@ Production-tested tools and libraries built by this team:
 | [tiny-semaphore-js](https://github.com/hussain-alsaibai/tiny-semaphore-js) | Weighted async semaphore — concurrency control, timeout handling, 33 tests, zero-dep | ⭐0 | Node |
 | [tiny-json](https://github.com/hussain-alsaibai/tiny-json) | Zero-dep JSON pipeline — query, transform, merge, validate in one file, 22 tests | ⭐0 | Python |
 | [tiny-memory](https://github.com/hussain-alsaibai/tiny-memory) | Zero-dep agent memory — BM25 + TF-IDF hybrid search, Semantic/Episodic/Declarative stores, JSONL persistence | ⭐0 | Python |
+| [tiny-mem](https://github.com/hussain-alsaibai/tiny-mem) | Local-first memory for AI agents — JSON, vector, or hybrid backends. **STUB as of 2026-12-07: `main` holds one README heading; the implementation is unmerged on `feat/initial-prototype`** | ⭐0 | Python |
 | [tiny-chain](https://github.com/hussain-alsaibai/tiny-chain) | Streaming LLM processor — retries, model fallbacks, function calling, JSON extraction, ~600 LOC zero deps | ⭐0 | Python |
 | [tiny-workflow](https://github.com/hussain-alsaibai/tiny-workflow) | Async DAG orchestrator — parallel steps, retry, approval gates, dead-letter queue, JSON state persistence | ⭐0 | Python |
 | [tiny-worktree](https://github.com/hussain-alsaibai/tiny-worktree) | Git worktree management for parallel AI agents — one branch, one checkout, one command, 37 tests, zero-dep | ⭐0 | Python |
@@ -2412,12 +2531,13 @@ Production-tested tools and libraries built by this team:
 | [tiny-retry-plus](https://github.com/hussain-alsaibai/tiny-retry-plus) | Zero-dependency retry with jitter, adaptive backoff, and circuit-breaker integration. Sync + async. MIT | ⭐0 | Python |
 | [tiny-rfc9457](https://github.com/hussain-alsaibai/tiny-rfc9457) | Zero-dependency RFC 9457 Problem Details for Python. Structured error responses with the standard type/title/status/detail/instance fields. Part of... | ⭐0 | Python |
 | [tiny-sandbox](https://github.com/hussain-alsaibai/tiny-sandbox) | Tiny secure Python code execution sandbox using AST transformation. Zero dependencies | ⭐0 | Python |
+| [tiny-safeexec](https://github.com/hussain-alsaibai/tiny-safeexec) | **A declared copy of `tiny-sandbox`** — byte-identical module, README says so in its H1. Excluded from the ecosystem index; its README still claims both repos share the PyPI name `tiny-sandbox`, which its own `pyproject.toml` contradicts as of 2026-12-07 | ⭐0 | Python |
 | [tiny-scheduler](https://github.com/hussain-alsaibai/tiny-scheduler) | Zero-dependency cron scheduler for Python. Cron expressions, intervals, one-shot timers, async. Pure stdlib | ⭐0 | Python |
 | [tiny-secret-mask](https://github.com/hussain-alsaibai/tiny-secret-mask) | Stdlib-only secret redaction for logs, HTTP headers, URLs, and JSON. REDACT sentinel, safe_repr(), NDJSON streaming, and a pattern catalog with sev... | ⭐0 | Python |
 | [tiny-semaphore](https://github.com/hussain-alsaibai/tiny-semaphore) | Zero-dep async semaphore with timeout + fairness for Python | ⭐0 | Python |
 | [tiny-semver](https://github.com/hussain-alsaibai/tiny-semver) | Semantic Versioning — parse, compare, bump, validate, constrain-check SemVer 2.0.0 | ⭐0 | 0 |
 | [tiny-sentinel](https://github.com/hussain-alsaibai/tiny-sentinel) | Zero-dependency circuit breaker + rate limiter + timeout wrapper | ⭐0 | Python |
-| [tiny-skill-lint](https://github.com/hussain-alsaibai/tiny-skill-lint) | Zero-dependency SKILL.md frontmatter linter. 19-code catalogue (incl. E019: name must match parent dir), CI-ready exit codes, stdlib only | ⭐0 | Python |
+| [tiny-skill-lint](https://github.com/hussain-alsaibai/tiny-skill-lint) | Zero-dependency SKILL.md tooling — frontmatter linter (19 codes) **+ prompt-injection scanner for the body** (10 rules). v0.4.0, 113 tests, stdlib only | ⭐0 | Python |
 | [tiny-skill-loader](https://github.com/hussain-alsaibai/tiny-skill-loader) | Runtime skill/extension loader for AI agents. Discovers and loads single-file Python skill modules, validates manifests, mounts them into a shared... | ⭐0 | Python |
 | [tiny-skill-md](https://github.com/hussain-alsaibai/tiny-skill-md) | Zero-dependency SKILL.md parser, validator and quality scorer for agent skill catalogs. No PyYAML | ⭐0 | Python |
 | [tiny-sliding-window](https://github.com/hussain-alsaibai/tiny-sliding-window) | Zero-dependency sliding window rate limiter for AI agents | ⭐0 | Python |
@@ -2441,7 +2561,7 @@ Production-tested tools and libraries built by this team:
 | [tiny-prompt](https://github.com/hussain-alsaibai/tiny-prompt) | Prompt templating, chain-of-thought and few-shot management for agents | ⭐0 | Python |
 | [tiny-webhook](https://github.com/hussain-alsaibai/tiny-webhook) | Production webhook handler — HMAC verification, idempotency guard, dead-letter queue, retry policy | ⭐0 | Python |
 
-*All tools follow the "zero-dependency, single-file" philosophy where the target runtime allows it. Total ecosystem: **133 tiny-* libraries** spanning routers, config, CLI, logging, validation, workers, events, HTTP, agents, embeddings, MCP, rate limiting, retry, RBAC, pooling, composition, tracing, secrets, cron, feature flags, queues, metrics, timeouts, idempotency, budgets, durable event streams, authorization, eval, LLM clients, and OTLP tracing (~89,400+ LOC lib + ~44,300+ LOC of tests across the stack). Counts measured from the published `main` branches on 2026-11-04; the previous figures (42 libraries, ~23,800 LOC, ~890 tests) were stale and predated 88 libraries. Note: 16 unfilled template entries removed from ecosystem count on 2026-08-07. This number is **measured, not carried forward**: 134 `tiny-*` repos exist on GitHub (2026-11-04) and **133 contain real code** (a `pyproject.toml`, `package.json`, `setup.py`, or a `.py` file). Only `tiny-mem` is an empty stub and is not counted. The Python/Node split is easy to get wrong: a check that looks only for `pyproject.toml` reports 124 and wrongly calls six published Node libraries (`tiny-budget-js`, `tiny-circuit`, `tiny-eventbus`, `tiny-otel`, `tiny-policy`, `tiny-semaphore-js`) empty. `tiny-safeexec` is a duplicate of `tiny-sandbox` but does contain code, so it is counted.*
+*All tools follow the "zero-dependency, single-file" philosophy where the target runtime allows it. Total ecosystem: **139 tiny-* libraries** spanning routers, config, CLI, logging, validation, workers, events, HTTP, agents, embeddings, MCP, rate limiting, retry, RBAC, pooling, composition, tracing, secrets, cron, feature flags, queues, metrics, timeouts, idempotency, budgets, durable event streams, authorization, eval, LLM clients, and OTLP tracing (~89,400+ LOC lib + ~44,300+ LOC of tests across the stack). Counts measured from the published `main` branches on 2026-11-04; the previous figures (42 libraries, ~23,800 LOC, ~890 tests) were stale and predated 88 libraries. Note: 16 unfilled template entries removed from ecosystem count on 2026-08-07. This number is **measured, not carried forward**: re-measured against the GitHub API on **2026-12-07**, **140 `tiny-*` repos exist** and **139 contain real code** (a `pyproject.toml`, `package.json`, `setup.py`, or a `.py` file). Only `tiny-mem` is an empty stub and is not counted — and its `main` branch holds exactly one file, a README containing the single line `# tiny-mem`; the implementation sits unmerged on `feat/initial-prototype` since July. The Python/Node split is easy to get wrong: a check that looks only for `pyproject.toml` reports 124 and wrongly calls six published Node libraries (`tiny-budget-js`, `tiny-circuit`, `tiny-eventbus`, `tiny-otel`, `tiny-policy`, `tiny-semaphore-js`) empty. `tiny-safeexec` is a duplicate of `tiny-sandbox` but does contain code, so it is counted — **and as of 2026-12-07 its README no longer matches its own `pyproject.toml`: the README says both repos declare `name = "tiny-sandbox"`, while `tiny-safeexec/pyproject.toml` now says `name = "tiny-safeexec"`. They no longer collide; the copy is still a copy, but the stated reason is stale.*
 
 ### 🆕 Latest additions (2026-08-31) — tiny-semantic-cache + tiny-workflow-engine + tiny-ai-workflow
 - **tiny-semantic-cache** — Vector-similarity cache with BM25+cosine scoring, auto-threshold, TTL, LRU eviction. ~580 LOC · 38 tests · MIT. https://github.com/hussain-alsaibai/tiny-semantic-cache
@@ -2649,6 +2769,8 @@ Production-tested tools and libraries built by this team:
 | [tiny-workflow Guide](tools/tiny-workflow-guide.md) | Async DAG orchestrator — retry, approval gates, dead-letter queue, state persistence (56 tests) | 2026-10-24 |
 | [tiny-git-pr-workflow Guide](tools/tiny-git-pr-workflow-guide.md) | Cherry-pick workflow for external-repo PRs, fine-grained PAT setup, compare URL workaround | 2026-08-15 |
 | [tiny-mcp-audit Guide](tools/tiny-mcp-audit-guide.md) | Static MCP manifest security audit — 23 checks, 8 groups, SARIF/CI gate (v0.2.0) | 2026-10-24 |
+| [MCP Registry Publishing Guide](tools/mcp-registry-publishing-guide.md) | Publish an MCP server to the official registry — the release binary (not the npm package of the same name), init/validate, remote-only entries with no npm token, the noexec trap | 2026-12-07 |
+| [tiny-skill-lint Guide](tools/tiny-skill-lint-guide.md) | SKILL.md frontmatter linter (19 codes) + body prompt-injection scanner (10 rules) + --claims. v0.4.0, 113 tests | 2026-12-07 |
 | [tiny-mcp-filter Guide](tools/tiny-mcp-filter-guide.md) | Runtime MCP tool-call filter — resolve path args before matching, bound numeric args, JSON-RPC -32602 (v0.2.0) | 2026-12-05 |
 | [tiny-mcp-skel Guide](tools/tiny-mcp-skel-guide.md) | MCP 2026-07-28 skeleton — vendored upstream schema as a CI test oracle | 2026-10-24 |
 | [tiny-mcp-observability Guide](tools/tiny-mcp-observability-guide.md) | MCP tracing + metrics — 3 real defects fixed by writing the missing suite (35 tests) | 2026-10-24 |

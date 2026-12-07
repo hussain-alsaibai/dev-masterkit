@@ -218,6 +218,25 @@ def test_baseline_without_scanner_version_fails(tmp_path, monkeypatch, capsys):
     assert "scanner_version" in out
 
 
+def test_baseline_version_key_is_found_past_a_long_header(tmp_path, monkeypatch):
+    """A review header longer than 4096 bytes must not hide the version key.
+
+    The baseline's version key sits BELOW its review header, and the header
+    grows every time a sync records why it re-issued a fingerprint. This
+    check used to read only the first 4096 bytes, so once the header passed
+    that mark it failed with "the baseline has no 'scanner_version:' key" -
+    blaming the file for a limit the file never had. On 2026-12-07 the header
+    reached 4652 bytes and the check went red on a valid baseline.
+    """
+    scanner = make_scanner(str(tmp_path), version=PINNED)
+    header = "# review note line\n" * 600  # > 4096 bytes of comments
+    baseline_text = header + "version: 2\nscanner_version: %s\n" % PINNED
+    assert len(baseline_text) > 4096
+    mod = prepare(tmp_path, monkeypatch, scanner, baseline_text=baseline_text)
+
+    assert mod.baseline_version() == PINNED
+
+
 def test_scanner_version_is_read_from_stderr(tmp_path, monkeypatch):
     scanner = make_scanner(str(tmp_path), version=PINNED, version_stream="stderr")
     mod = prepare(tmp_path, monkeypatch, scanner)

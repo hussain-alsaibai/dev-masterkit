@@ -70,6 +70,18 @@ Regenerate and **read the diff** - do not regenerate blindly:
 skillspector baseline ./skills -o .skillspector-baseline.yaml --no-llm
 ```
 
+**A blind regeneration wipes the review record.** It replaces every
+`reason:` string with `Accepted finding (auto-generated baseline)` and
+drops the glob `rules:` section entirely: **55,224 bytes with the record,
+24,225 without**. On 2026-12-07 the file was regenerated blindly, that
+record was lost, and it had to be restored from a backup. When only a
+handful of fingerprints moved, swap the changed hashes by hand and leave the
+rest of the file alone.
+
+Compare the `(rule_id, file)` pair set before and after, programmatically.
+If the pair set grew, a new finding was accepted without a review - read it
+before it goes in.
+
 Prefer **rewriting** a finding over suppressing it. The 2026-12-05
 `mcp-tool-call-filtering` skill shipped with a literal `/etc/passwd` in its
 mistakes table; the PE3 finding was cleared by rewriting the line to a
