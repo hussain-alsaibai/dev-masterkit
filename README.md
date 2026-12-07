@@ -71,9 +71,10 @@ had measured.
   `agent-security-patterns-2026`, `agent-architecture-patterns-2026`. Each
   got the full MIT text with the holder it already stated. **Fleet census
   after the repair: 165 repos, 161 MIT, 4 with no licence** - and those four
-  (`openclaw-workspace`, `modelscan-bypass-poc`, `tiny-mem`,
+  (`openclaw-workspace`, `modelscan-bypass-poc`,
   `zz-protection-test`) are the ones where **no licence was ever stated**,
-  which is a decision, not a repair.
+  which is a decision, not a repair. (`tiny-mem` was on that list until
+  its merge added the MIT LICENSE its `pyproject.toml` already declared.)
 - **Two first-party scanners now compete with our bounty workflow.**
   `openai/codex-security` (14,605 stars) scans, validates, **generates
   patches** and exports SARIF. `anthropics/oss-scanner` (1,925 stars, **560
@@ -92,13 +93,23 @@ had measured.
   several. The linter is right and the spec does not require `version`:
   **48 loadable** (`check_structure.py`) is not the same claim as
   **lint-clean**. Both are now stated separately.
-- **Two repos are wrong in a way worth naming.** `tiny-mem`'s `main` branch
-  has exactly one file — a README containing `# tiny-mem`; the real
-  implementation sits unmerged on `feat/initial-prototype` from July. And
-  `tiny-safeexec`'s README still claims *"both repos declare `name =
-  "tiny-sandbox"`"* — measured today, `tiny-safeexec/pyproject.toml` says
-  `tiny-safeexec` and `tiny-sandbox/pyproject.toml` says `tiny-sandbox`. The
-  copy is still a copy; the justification is not.
+- **Two repos were wrong in a way worth naming — and both were fixed.**
+  `tiny-mem`'s `main` branch had exactly one file, a README containing
+  `# tiny-mem`; the implementation sat unmerged on `feat/initial-prototype`
+  from July. **Merged to `main` on 2026-12-07** (`35bff86`): the three
+  backends the README had promised since July and the code had never had
+  (`JSONMemory`, `VectorMemory`, `HybridMemory`, now in
+  `src/tiny_mem/backends.py`), **58 tests** where there had been none, the
+  MIT `LICENSE` the `pyproject.toml` declared, the missing
+  `src/tiny_mem/__init__.py` (without it the wheel shipped three modules with
+  no package init and no public API), and a CI check that the built wheel
+  contains an importable module. The README's `pip install tiny-mem`
+  installed **nothing** — the name is not on PyPI — so the install line is now
+  the git URL. And `tiny-safeexec`'s README still claimed *"both repos
+  declare `name = "tiny-sandbox"`"*; measured today, one says
+  `tiny-safeexec` and the other `tiny-sandbox`, and **neither name is on
+  PyPI**. The copy is still a copy; the justification was not. Corrected in
+  `f4e0f03`, with the repo's own 38 identity tests still green.
 - **New:** `prompts/a-stale-base-is-not-a-stale-change.md`,
   `prompts/a-wrong-local-env-manufactures-fake-regressions.md`,
   `prompts/a-registry-namespace-is-not-a-registry-entry.md`,
@@ -2468,7 +2479,7 @@ Production-tested tools and libraries built by this team:
 | [tiny-semaphore-js](https://github.com/hussain-alsaibai/tiny-semaphore-js) | Weighted async semaphore — concurrency control, timeout handling, 33 tests, zero-dep | ⭐0 | Node |
 | [tiny-json](https://github.com/hussain-alsaibai/tiny-json) | Zero-dep JSON pipeline — query, transform, merge, validate in one file, 22 tests | ⭐0 | Python |
 | [tiny-memory](https://github.com/hussain-alsaibai/tiny-memory) | Zero-dep agent memory — BM25 + TF-IDF hybrid search, Semantic/Episodic/Declarative stores, JSONL persistence | ⭐0 | Python |
-| [tiny-mem](https://github.com/hussain-alsaibai/tiny-mem) | Local-first memory for AI agents — JSON, vector, or hybrid backends. **STUB as of 2026-12-07: `main` holds one README heading; the implementation is unmerged on `feat/initial-prototype`** | ⭐0 | Python |
+| [tiny-mem](https://github.com/hussain-alsaibai/tiny-mem) | Local-first memory for AI agents — JSON, vector, or hybrid backends. **Merged to `main` 2026-12-07**: 3 backends, 58 tests, MIT, `py.typed` | ⭐0 | Python |
 | [tiny-chain](https://github.com/hussain-alsaibai/tiny-chain) | Streaming LLM processor — retries, model fallbacks, function calling, JSON extraction, ~600 LOC zero deps | ⭐0 | Python |
 | [tiny-workflow](https://github.com/hussain-alsaibai/tiny-workflow) | Async DAG orchestrator — parallel steps, retry, approval gates, dead-letter queue, JSON state persistence | ⭐0 | Python |
 | [tiny-worktree](https://github.com/hussain-alsaibai/tiny-worktree) | Git worktree management for parallel AI agents — one branch, one checkout, one command, 37 tests, zero-dep | ⭐0 | Python |
@@ -2579,7 +2590,7 @@ Production-tested tools and libraries built by this team:
 | [tiny-prompt](https://github.com/hussain-alsaibai/tiny-prompt) | Prompt templating, chain-of-thought and few-shot management for agents | ⭐0 | Python |
 | [tiny-webhook](https://github.com/hussain-alsaibai/tiny-webhook) | Production webhook handler — HMAC verification, idempotency guard, dead-letter queue, retry policy | ⭐0 | Python |
 
-*All tools follow the "zero-dependency, single-file" philosophy where the target runtime allows it. Total ecosystem: **139 tiny-* libraries** spanning routers, config, CLI, logging, validation, workers, events, HTTP, agents, embeddings, MCP, rate limiting, retry, RBAC, pooling, composition, tracing, secrets, cron, feature flags, queues, metrics, timeouts, idempotency, budgets, durable event streams, authorization, eval, LLM clients, and OTLP tracing (~89,400+ LOC lib + ~44,300+ LOC of tests across the stack). Counts measured from the published `main` branches on 2026-11-04; the previous figures (42 libraries, ~23,800 LOC, ~890 tests) were stale and predated 88 libraries. Note: 16 unfilled template entries removed from ecosystem count on 2026-08-07. This number is **measured, not carried forward**: re-measured against the GitHub API on **2026-12-07**, **140 `tiny-*` repos exist** and **139 contain real code** (a `pyproject.toml`, `package.json`, `setup.py`, or a `.py` file). Only `tiny-mem` is an empty stub and is not counted — and its `main` branch holds exactly one file, a README containing the single line `# tiny-mem`; the implementation sits unmerged on `feat/initial-prototype` since July. The Python/Node split is easy to get wrong: a check that looks only for `pyproject.toml` reports 124 and wrongly calls six published Node libraries (`tiny-budget-js`, `tiny-circuit`, `tiny-eventbus`, `tiny-otel`, `tiny-policy`, `tiny-semaphore-js`) empty. `tiny-safeexec` is a duplicate of `tiny-sandbox` but does contain code, so it is counted — **and as of 2026-12-07 its README no longer matches its own `pyproject.toml`: the README says both repos declare `name = "tiny-sandbox"`, while `tiny-safeexec/pyproject.toml` now says `name = "tiny-safeexec"`. They no longer collide; the copy is still a copy, but the stated reason is stale.*
+*All tools follow the "zero-dependency, single-file" philosophy where the target runtime allows it. Total ecosystem: **140 tiny-* libraries** spanning routers, config, CLI, logging, validation, workers, events, HTTP, agents, embeddings, MCP, rate limiting, retry, RBAC, pooling, composition, tracing, secrets, cron, feature flags, queues, metrics, timeouts, idempotency, budgets, durable event streams, authorization, eval, LLM clients, and OTLP tracing (~89,400+ LOC lib + ~44,300+ LOC of tests across the stack). Counts measured from the published `main` branches on 2026-11-04; the previous figures (42 libraries, ~23,800 LOC, ~890 tests) were stale and predated 88 libraries. Note: 16 unfilled template entries removed from ecosystem count on 2026-08-07. This number is **measured, not carried forward**: re-measured against the GitHub API on **2026-12-07**, **140 `tiny-*` repos exist** and **all 140 contain real code** (a `pyproject.toml`, `package.json`, `setup.py`, or a `.py` file). `tiny-mem` was the one empty stub — and on **2026-12-07** it was merged to `main` (`35bff86`) with its three backends, 58 tests, the MIT `LICENSE` and the `__init__.py` it was missing. **All 140 now count, and none is empty.** The Python/Node split is easy to get wrong: a check that looks only for `pyproject.toml` reports 124 and wrongly calls six published Node libraries (`tiny-budget-js`, `tiny-circuit`, `tiny-eventbus`, `tiny-otel`, `tiny-policy`, `tiny-semaphore-js`) empty. `tiny-safeexec` is a duplicate of `tiny-sandbox` but does contain code, so it is counted — **and its README was corrected on 2026-12-07 (`f4e0f03`): it claimed both repos declare `name = \"tiny-sandbox\"` in `pyproject.toml`, which its own `pyproject.toml` contradicted. They never collided, and neither name is on PyPI (both 404). The copy is still a copy; the stated reason was not.*
 
 ### 🆕 Latest additions (2026-08-31) — tiny-semantic-cache + tiny-workflow-engine + tiny-ai-workflow
 - **tiny-semantic-cache** — Vector-similarity cache with BM25+cosine scoring, auto-threshold, TTL, LRU eviction. ~580 LOC · 38 tests · MIT. https://github.com/hussain-alsaibai/tiny-semantic-cache
