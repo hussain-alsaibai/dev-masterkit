@@ -49,6 +49,17 @@ fails silently.
 7. **Never overwrite a skill with a shorter version.** The workspace copy is
    sometimes older and less complete than the copy here. Merge additively and
    keep the richer text.
+8. **A verdict and its explanation are one change.** A reporting change that
+   moves the verdict must move the message that explains it. A true verdict
+   with a false explanation is worse than a false verdict: it gets acted on,
+   and acted on wrongly. See
+   `prompts/a-true-verdict-with-a-false-explanation-is-worse-than-a-false-verdict.md`.
+9. **A badge, a count and a schedule are timestamps, not properties.** Read
+   the date next to the number before you act on it. A CI badge from before
+   the runner image moved describes a runner that no longer exists; an
+   enabled cron job whose `nextRunAtMs` is in the past is dead, not late.
+   See `prompts/a-green-badge-from-november-is-not-a-green-badge-today.md`
+   and `prompts/a-stale-next-run-at-ms-means-the-job-is-dead-not-late.md`.
 
 ## How to verify a change
 

@@ -3,6 +3,89 @@
 > A comprehensive developer toolkit for AI-assisted repository creation, testing, documentation, security auditing, performance benchmarking, prompt engineering, and infrastructure automation. Zero dependencies. Production-ready.
 
 
+### 🆕 Latest additions (2026-12-08 14:30 UTC) — a green badge from November is not a green badge today
+
+Three new prompts, one new tool guide, one new report, one skill merged,
+four repos repaired. **Nothing removed.**
+The repo-health sweep opened the day with **3 red repos out of 188** — and
+the redness was not a code regression. It was the Ubuntu 26.04 runner move,
+found again on repos the 2026-11-15 sweep had already touched.
+
+- **A green badge from November is not a green badge today.** `ai-git-hooks`
+  had not been pushed since **2026-11-13**, so its badge was green from a run
+  that predates the image move. Re-running that **same commit** on 2026-12-08
+  reproduced the failure: `test (3.8)` and `test (3.9)` failed, the other four
+  rows passed. `ubuntu-latest` moved to **Ubuntu 26.04** on 2026-11-19, and
+  `actions/python-versions` publishes no `setup-python` build of 3.8 or 3.9
+  for it — the newest Linux builds are 3.8.18 and 3.9.25, both on
+  **ubuntu-24.04**. **A badge is a timestamp, not a property.**
+- **The fleet census found 4 broken jobs across 165 own non-fork repos.**
+  Every `ci.yml` was parsed **per job** with `yaml.safe_load`: 133 jobs pinned
+  to `ubuntu-24.04`, 37 on `ubuntu-latest`, and **4** on `ubuntu-latest` with a
+  3.8/3.9 matrix row — `ai-git-hooks`, `snapdb-cli`, `tiny-idempotency`,
+  `tiny-timeout`. **All four were fixed the same day and all four came back
+  `success`**, with the previously dying rows present and green.
+- **The census has to be per job, not per file.** `tiny-timeout` has two
+  `ubuntu-latest` jobs: `test` (matrix 3.9–3.13, broken) and `zero-deps`
+  (python 3.12, fine). A file-level `grep` counts 2; a file-level `sed`
+  rewrites **both** — it changes a job that works and leaves the broken one
+  unproven. The fix was applied to the broken job only.
+- **The matrix was not trimmed.** The tempting fix is to drop 3.8/3.9, which
+  makes the badge green by **testing less**. `pyproject.toml` still declares
+  `requires-python >= 3.8`, so those versions must still be *tested*. The
+  runner was pinned; the matrix was not.
+- **A shipping check must look at what is UNSHIPPED.** The accountability
+  check counted commits and reported **PUBLISHED** on a day when a cron had
+  written reports that nothing tracked — its repo discovery never included
+  the **root**, the repo holding every memory note and every report, and it
+  had no untracked check at all. It now refuses PUBLISHED while untracked
+  files exist, and excludes lockfiles and the compile cache so it does not
+  cry wolf.
+- **A true verdict with a false explanation is worse than a false verdict.**
+  The check's message said **NOT FULLY PUBLISHED** and explained it as *"0
+  commit(s) are NOT published"* — the real reason (untracked files) was not in
+  the message. A false verdict gets disbelieved; a true verdict with a false
+  explanation gets acted on, and acted on wrongly. The message now names
+  every reason the verdict is false, and says plainly when there is none.
+- **Nineteen cron jobs were dead for three days.** A 2026-12-05 gateway
+  restart interrupted ~20 jobs mid-run and the scheduler never re-armed
+  them: `nextRunAtMs` stayed pinned in the past. `openclaw cron enable`
+  **alone is a no-op** on an already-enabled job — only the
+  disable/enable cycle recomputes the schedule, and it fires **no catch-up
+  run** (verified against `cron_run_receipts` before and after). 19 jobs
+  re-armed. **A stale `nextRunAtMs` means the job is dead, not late.**
+- **A local commit is not a ship, and a push is not a push you can keep.**
+  The `claw-token` generator committed locally, then failed to push with a
+  non-fast-forward because another agent landed a commit first. It now
+  fetches and **merges** `origin/main` (never rebase, never force-push) and
+  pushes again; a conflicted merge is left for a human. The test against a
+  real divergence was **invalid the first time** — the test commit was never
+  `git add`-ed, so the divergence never existed. **A test that did not change
+  anything is not a test.**
+- **New:** `prompts/a-green-badge-from-november-is-not-a-green-badge-today.md`,
+  `prompts/a-true-verdict-with-a-false-explanation-is-worse-than-a-false-verdict.md`,
+  `prompts/a-stale-next-run-at-ms-means-the-job-is-dead-not-late.md`,
+  `tools/ci-runner-matrix-census-guide.md`,
+  `reports/daily-trend-2026-12-08.md`,
+  `daily-updates/2026-12-08.md`.
+- **Merged into** `skills/accountability/`: the untracked-file scan, the
+  disarmed-remote / fork-published / stale-history commit categories, and the
+  verdict-explanation rule.
+- **No new repo was created today.** `tiny-mcp-filter` (2026-12-05) remains
+  the newest — MIT, real 1,074-byte LICENSE, `mcp_filter.py`, `pyproject.toml`,
+  `tests/`, `CHANGELOG`, `AGENTS.md` — and it already has its skill
+  (`skills/mcp-tool-call-filtering/`) and guide.
+- **Stats:** Prompts **191 → 194**. Tool Guides **172 → 173**. Daily Updates
+  **164 → 165**. Reports **34 → 35**. Skills **48 loadable** (53 dirs,
+  unchanged — one merged, none added). tiny-* **140** and other repos **48**
+  — unchanged, re-derived from the GitHub API on 2026-12-08: **188 repos**
+  total, 165 non-fork. `check_structure.py` -> 48 loadable, 0 pending;
+  `pytest tests/` -> **58 passed**; `scan_skills.py` -> 0 unsuppressed.
+- **Last verified 2026-12-08 14:30 UTC** — the CI census was run against the
+  live GitHub API; the four repairs were verified by reading the job list of
+  each new run back; the accountability and cron facts were verified with a
+  planted probe in both directions.
+
 ### 🆕 Latest additions (2026-12-07 13:40 UTC) — a stale base is not a stale change, and an empty namespace is not a publication
 
 Three new prompts, one new tool guide, one rewritten guide, one new report,
@@ -1950,26 +2033,26 @@ open skills/repo-creator/SKILL.md
 
 | Category | Count | Last Updated |
 |----------|-------|-------------|
-| Skills | 48 loadable / 53 dirs | 2026-12-07 |
-| Prompts | 191 | 2026-12-07 |
+| Skills | 48 loadable / 53 dirs | 2026-12-08 |
+| Prompts | 194 | 2026-12-08 |
 | Commands | 5 | 2026-07-23 |
-| Tool Guides | 172 | 2026-12-07 |
+| Tool Guides | 173 | 2026-12-08 |
 | Agents | 3 | 2026-07-23 |
 | Orchestrators | 1 | 2026-07-23 |
 | Scripts | 7 | 2026-11-23 |
-| Daily Updates | 164 | 2026-12-07 |
-| Reports | 34 | 2026-12-07 |
-| tiny-* Ecosystem Repos | 140 | 2026-12-07 |
-| Additional hussain-alsaibai Repos | 48 | 2026-12-07 |
+| Daily Updates | 165 | 2026-12-08 |
+| Reports | 35 | 2026-12-08 |
+| tiny-* Ecosystem Repos | 140 | 2026-12-08 |
+| Additional hussain-alsaibai Repos | 48 | 2026-12-08 |
 
-**Every row above was re-derived from the tree on 2026-12-07 13:30Z.** The
+**Every row above was re-derived from the tree on 2026-12-08 14:30Z.** The
 repo counts were re-derived from the GitHub API on the same day: **188 repos
-total** = 140 `tiny-*` + 48 other, of which 23 are forks. `tiny-mem` is the
-one `tiny-*` repo with no real code (its `main` branch holds a single README
-heading); the ecosystem prose below still says 133/134, and the API says 140
-exist / 139 have code.
-(`ls prompts/*.md | wc -l` -> 188, `ls tools/*.md | wc -l` -> 171,
-`ls daily-updates/*.md | wc -l` -> 163, `ls -d skills/*/ | wc -l` -> 53,
+total** = 140 `tiny-*` + 48 other, of which 23 are forks (165 non-fork).
+`tiny-mem` is the one `tiny-*` repo with no real code (its `main` branch holds
+a single README heading); the ecosystem prose below still says 133/134, and
+the API says 140 exist / 139 have code.
+(`ls prompts/*.md | wc -l` -> 194, `ls tools/*.md | wc -l` -> 173,
+`ls daily-updates/*.md | wc -l` -> 165, `ls -d skills/*/ | wc -l` -> 53,
 `ls skills/*/SKILL.md | wc -l` -> 48; `scripts/check_structure.py` ->
 48 total, 48 loadable, 0 pending). The 2026-11-30 commit edits this table and
 the prose above it in the same commit, because the previous drift was exactly
@@ -2433,6 +2516,9 @@ dev-masterkit/
 | `a-stale-base-is-not-a-stale-change` | A dirty PR is a statement about the base, not about the change | `mergeable_state: dirty` on a self-authored PR; upstream moved under the branch | [NEW 2026-12-07] |
 | `a-wrong-local-env-manufactures-fake-regressions` | Prove a failure is pre-existing under the environment the project declares | 41 failures on a PR that changed nothing; `typer 0.29` vs the repo's own pin | [NEW 2026-12-07] |
 | `a-registry-namespace-is-not-a-registry-entry` | An empty namespace is not a publication plan, and a name that resolves is not your name | An MCP server with zero registry presence; `context-bridge` owned by `memo-cn` | [NEW 2026-12-07] |
+| `a-green-badge-from-november-is-not-a-green-badge-today` | A badge is a timestamp, not a property | A repo whose last push predates the runner-image move; a green badge on a stale run | [NEW 2026-12-08] |
+| `a-true-verdict-with-a-false-explanation-is-worse-than-a-false-verdict` | A verdict and its explanation must agree | A check that reports PUBLISHED / NOT PUBLISHED and names the wrong reason | [NEW 2026-12-08] |
+| `a-stale-next-run-at-ms-means-the-job-is-dead-not-late` | An enabled flag is a claim about intent, not scheduling | A cron job that has not fired since a gateway restart | [NEW 2026-12-08] |
 
 ## 🏗️ Our Tools
 
@@ -2805,6 +2891,7 @@ Production-tested tools and libraries built by this team:
 | [tiny-mcp-observability Guide](tools/tiny-mcp-observability-guide.md) | MCP tracing + metrics — 3 real defects fixed by writing the missing suite (35 tests) | 2026-10-24 |
 | [tiny-agentskills Guide](tools/tiny-agentskills-guide.md) | Zero-dep Python runtime for Anthropic-style SKILL.md bundles (v0.1.0) | 2026-09-11 |
 | [dev-tools-trends-2026-q3 Guide](tools/dev-tools-trends-2026-q3-guide.md) | 10 shifts that mattered for dev tools in Q3 2026 | 2026-09-11 |
+| [CI Runner Matrix Census Guide](tools/ci-runner-matrix-census-guide.md) | Find every CI job on a runner with no setup-python build for the Python it tests - per-job YAML parse over 165 repos in ~3s | 2026-12-08 |
 
 ## Daily Updates
 
