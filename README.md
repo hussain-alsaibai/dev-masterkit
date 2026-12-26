@@ -3,6 +3,45 @@
 > A comprehensive developer toolkit for AI-assisted repository creation, testing, documentation, security auditing, performance benchmarking, prompt engineering, and infrastructure automation. Zero dependencies. Production-ready.
 
 
+### 🆕 Latest additions (2026-12-26 02:30 UTC) — a label on the repo is not a label on an issue
+
+One skill hardened, one report recovered and published, one daily update.
+**Nothing removed.**
+
+- **A label on the repo is not a label on an issue.** The 2026-12-26 discovery
+  run lost candidates to four `gh api` behaviours that read like facts about
+  the repository: `-f` implies **POST** (without `-X GET` the issues endpoint
+  returns an empty list, which looks like *no backlog* rather than *your call
+  was a write*); `search/issues` returns **403** rate-limit errors while
+  `repos/{repo}/issues` works; **label names are case-sensitive** (`freqtrade`
+  ships `Good first issue`, `saleor` ships `good first issue`); and the
+  open-issues endpoint returns **PRs too** — `polarsource/polar` gave 134 items
+  across two pages, every one a PR. The trap that cost the most:
+  `juspay/hyperswitch` ships `good first issue`, `help wanted` and
+  `hacktoberfest`, has 2504 open issues, and **zero** open issues carry those
+  labels.
+- **A clean issue can still be claimed.** `AI4Finance-Foundation/FinGPT` #291
+  had 0 comments, 0 assignees and a `documentation` label. PR #292 (`Fixes
+  #291`) had been open since **two days after** the issue was filed.
+  Grep open PR bodies for `#NNNN` and check assignees before recommending.
+- **New:** `reports/2026-12-08-github-trending-python-2300.md`,
+  `daily-updates/2026-12-26.md`.
+- **Hardened:** `skills/research/repo-discovery.md` gained an *API Pitfalls
+  (verified 2026-12-26)* section and a bumped `Last Verified` date. It is
+  reference material with no `SKILL.md`, so the loadable count is unchanged.
+- **Recovered and published:** `reports/2026-12-08-github-trending-python-2300.md`
+  had been sitting untracked since 2026-12-08 — written by the
+  trending-research run, never published. Its top-6 rows were re-verified
+  against the live GitHub API and a re-verification block was appended, with
+  one correction: the capture recorded `BitterSecurity/Decepticon` at 7,285
+  stars when the API reads 24,050 (that row came from the trending page's
+  star-today column, not the repo total).
+- **Stats:** Prompts **194** (unchanged). Tool Guides **173** (unchanged). Daily
+  Updates **165 → 166**. Reports **35 → 36**. Skills **48 loadable**
+  (53 dirs, unchanged). `check_structure.py` -> 48 loadable, 0 pending.
+- **Last verified 2026-12-26 02:30 UTC** — every count re-derived from the
+  tree; the six repo rows re-read from the GitHub API.
+
 ### 🆕 Latest additions (2026-12-08 14:30 UTC) — a green badge from November is not a green badge today
 
 Three new prompts, one new tool guide, one new report, one skill merged,
@@ -67,6 +106,7 @@ found again on repos the 2026-11-15 sweep had already touched.
   `prompts/a-stale-next-run-at-ms-means-the-job-is-dead-not-late.md`,
   `tools/ci-runner-matrix-census-guide.md`,
   `reports/daily-trend-2026-12-08.md`,
+  `reports/2026-12-08-github-trending-python-2300.md`,
   `daily-updates/2026-12-08.md`.
 - **Merged into** `skills/accountability/`: the untracked-file scan, the
   disarmed-remote / fork-published / stale-history commit categories, and the
@@ -76,7 +116,7 @@ found again on repos the 2026-11-15 sweep had already touched.
   `tests/`, `CHANGELOG`, `AGENTS.md` — and it already has its skill
   (`skills/mcp-tool-call-filtering/`) and guide.
 - **Stats:** Prompts **191 → 194**. Tool Guides **172 → 173**. Daily Updates
-  **164 → 165**. Reports **34 → 35**. Skills **48 loadable** (53 dirs,
+  **164 → 165**. Reports **35 → 36**. Skills **48 loadable** (53 dirs,
   unchanged — one merged, none added). tiny-* **140** and other repos **48**
   — unchanged, re-derived from the GitHub API on 2026-12-08: **188 repos**
   total, 165 non-fork. `check_structure.py` -> 48 loadable, 0 pending;
@@ -2040,8 +2080,8 @@ open skills/repo-creator/SKILL.md
 | Agents | 3 | 2026-07-23 |
 | Orchestrators | 1 | 2026-07-23 |
 | Scripts | 7 | 2026-11-23 |
-| Daily Updates | 165 | 2026-12-08 |
-| Reports | 35 | 2026-12-08 |
+| Daily Updates | 166 | 2026-12-26 |
+| Reports | 36 | 2026-12-26 |
 | tiny-* Ecosystem Repos | 140 | 2026-12-08 |
 | Additional hussain-alsaibai Repos | 48 | 2026-12-08 |
 
