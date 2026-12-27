@@ -86,3 +86,27 @@ jobs:
       # starts firing on the three READMEs that warn correctly.
       - name: Run ecosystem detector tests
         run: python -m pytest tests/test_ecosystem_smoke.py -q
+  version-surfaces:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # The vendored packages under repos/ carry version claims in llms.txt,
+      # README badges, package.json and CHANGELOG.md. Those files are
+      # re-typed by hand, so they drift from pyproject.toml silently - three
+      # of them had already drifted when this check was written.
+      #
+      # The baseline lists the drift that already exists. A finding that is
+      # NOT in the baseline is new drift and fails the build; a finding that
+      # IS in the baseline is reported and does not fail. The baseline is
+      # committed so the debt stays visible instead of living in a local
+      # file nobody reviews.
+      - name: Check version surfaces
+        run: >-
+          python3 scripts/check_version_surfaces.py
+          --root repos
+          --baseline .version-drift-baseline.json

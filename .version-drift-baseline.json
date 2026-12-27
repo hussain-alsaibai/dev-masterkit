@@ -1,0 +1,26 @@
+{
+  "note": "Known version drift. Each entry is a finding that already exists; a new finding not listed here fails CI. Fix the drift and delete the entry when the upstream repo is corrected.",
+  "known": [
+    {
+      "package": "tiny-llm-budget",
+      "surface": "module:__version__",
+      "shipped_version": "0.1.0",
+      "detail": "tiny_llm_budget.py reports 0.2.0 but pyproject.toml ships 0.1.0",
+      "reason": "vendored snapshot of upstream hussain-alsaibai/<pkg>; upstream pyproject.toml is the stale side. Fix upstream, then re-sync this copy and delete the entry."
+    },
+    {
+      "package": "tiny-llm-budget",
+      "surface": "CHANGELOG.md",
+      "shipped_version": "0.1.0",
+      "detail": "CHANGELOG's newest entry is 0.2.0 but the package ships 0.1.0",
+      "reason": "vendored snapshot of upstream hussain-alsaibai/<pkg>; upstream pyproject.toml is the stale side. Fix upstream, then re-sync this copy and delete the entry."
+    },
+    {
+      "package": "tiny-tool-result",
+      "surface": "module:__version__",
+      "shipped_version": "0.2.0",
+      "detail": "tiny_tool_result.py reports 0.1.0 but pyproject.toml ships 0.2.0",
+      "reason": "vendored snapshot of upstream hussain-alsaibai/<pkg>; upstream pyproject.toml is the stale side. Fix upstream, then re-sync this copy and delete the entry."
+    }
+  ]
+}
