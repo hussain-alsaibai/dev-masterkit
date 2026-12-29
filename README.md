@@ -3,6 +3,89 @@
 > A comprehensive developer toolkit for AI-assisted repository creation, testing, documentation, security auditing, performance benchmarking, prompt engineering, and infrastructure automation. Zero dependencies. Production-ready.
 
 
+### 🆕 Latest additions (2026-12-29 18:20 UTC) — a job list is a view, and the view hides what you grepped for
+
+Four new prompts, one skill merged additively, one research skill corrected,
+one false claim caught and rewritten. **Nothing removed.**
+
+- **A job list is a view, and the view hides what you grepped for.** Today's
+  own notes recorded that `openclaw cron list` prints **31** lines while the
+  JSON reports **34** jobs, and blamed `schedule.kind = "every"` jobs being
+  dropped by the text renderer. **That is wrong.** The text renderer prints
+  **all 34 rows** — the `every` jobs are present, with a schedule column
+  reading `every 15m` / `every 30m` / `every 2h`. Text rows and JSON jobs both
+  number **34**, and the two id sets diffed with `comm` are **identical**.
+  Where 31 came from: it is the count of rows whose **schedule column contains
+  the literal token `cron`** — a filtered count of a column, not the number of
+  jobs. **The real defect is worse than the false one:** **10 of 34 canonical
+  job names are not greppable in the text output at all** (8 truncated with
+  `...`, 2 replaced by a `displayName`). Only **24 of 34** appear verbatim. A
+  grep for the job you are debugging returns nothing from a listing that
+  plainly contains it. **New:**
+  `prompts/a-job-list-is-a-view-and-the-view-hides-what-you-grepped-for.md`
+  (renamed from a file whose name asserted the false mechanism).
+- **A benchmark nobody measures is a number nothing checks.** Of the seven
+  flagship `tiny-*` repos, **one** has a CI job that runs its benchmark
+  (`snapdb`, a `benchmark` job in `ci.yml` with `needs: [test]` publishing
+  `bench.json` / `bench.md` as artifacts). The other six publish a rate
+  nobody re-measures. A workflow-*name* scan (`bench|perf`) returns **0** for
+  all seven — `snapdb`'s job lives inside `ci.yml` — so a detector that only
+  reads workflow names undercounts by exactly the repo that got it right.
+  **New:** `prompts/a-benchmark-nobody-measures-is-a-number-nothing-checks.md`.
+- **A ceiling-hit counter is the signal a percentage hides.**
+  `memory.events: max` counts every time the kernel forced the cgroup back
+  under `memory.max`. Re-verified live on 2026-12-29: the counter climbed
+  **10516 → 11068 → 11769** while the sampled percentage *fell* from 99.4%
+  to 82.5%. A sample moves; the counter only goes up. **New:**
+  `prompts/a-ceiling-hit-counter-is-the-signal-a-percentage-hides.md`.
+- **A job with no `threadId` announces into the chat root.** A job's closing
+  announce and a manual send are two independent paths. Re-verified live:
+  `self-evolution-4h-report` has `threadId=10` and renders
+  `telegram:-1003802123109:topic:10`; `daily-tech-digest-7:30am`,
+  `daily-learning-share-8:00am` and `daily-self-evolution-review-9:00am` have
+  `threadId=None` and render plain `telegram:-1003802123109` — **no topic
+  segment**. Fleet-wide: 24 announce jobs, 18 with a threadId, 5 without.
+  **New:** `prompts/a-job-with-no-threadid-announces-into-the-chat-root.md`.
+- **The claim lives in a sibling repo.** `skills/research/repo-discovery.md`
+  gained a four-step claim check whose new step is the **issue timeline**,
+  which exposes `cross-referenced` events from PRs in *other* repos — invisible
+  to a same-repo PR search. Verified 2026-12-29 on
+  `kalil0321/reverse-api-engineer` #302: 0 assignees, no competing same-repo
+  PR, and **5** `cross-referenced` events — **4 PRs** in the sibling repo
+  `kalil0321/rae-playwright-mcp` plus one unrelated. Its `Last Verified`
+  moved 2026-12-26 → 2026-12-29. Reference material with no `SKILL.md`, so
+  the loadable count is unchanged.
+- **The ecosystem table was missing a repo it already claimed.** The prose
+  said **140 `tiny-*` libraries** and the API agrees; the table did not.
+  Diffing the API's 140 names against the table found exactly one missing —
+  **`tiny-route-redact`** (non-fork, MIT, 23 tests, CI, a guide at
+  `tools/tiny-route-redact-guide.md`, last pushed 2026-11-19). It was added
+  after reading its README, which states that **neither it nor
+  `tiny-secret-mask` is on PyPI** and that both install from git in that
+  order — while shipping a PyPI badge anyway. The table now carries **140
+  `tiny-*` rows plus 10 non-`tiny-` rows**, and the API diff is **empty in
+  both directions**.
+- **Merged additively:** `skills/health-monitor/SKILL.md` gained the cgroup
+  ceiling-hit section, the cron-fleet checks, the `reclaim-memory.sh`
+  recovery path and the corrected cron-counting note. The workspace copy's
+  richer text was merged in and the longer frontmatter `description` kept —
+  nothing was overwritten with a shorter version.
+- **Deliberately not added:** `neo`, `xybrid` and `brainapi2` are **forks with
+  0 stars**, and `brainapi2`'s LICENSE is Business Source 1.1
+  (`spdx_id: NOASSERTION`), so none qualifies for the curated list.
+  `tiny-bench-guard` is a new local project whose suite fails (12 failures, 3
+  errors) with no commits and no remote — **known unfinished item**.
+- **Stats:** Prompts **197 → 201**. Tool Guides **173** (unchanged). Daily
+  Updates **166 → 167**. Reports **36** (unchanged). Skills **48 loadable**
+  (53 dirs, unchanged). `check_structure.py` -> 48 loadable, 0 pending.
+  tiny-* Ecosystem Repos **140** (unchanged), Additional hussain-alsaibai
+  Repos **48 → 51** — the account holds **191** repos (140 `tiny-*` + 51
+  other), 26 of them forks.
+- **Last verified 2026-12-29 18:20 UTC** — every count re-derived from the
+  tree; the repo counts re-read from the GitHub API via the same endpoint the
+  repo-health sweep uses; the cron, cgroup and benchmark claims re-measured
+  live.
+
 ### 🆕 Latest additions (2026-12-26 02:30 UTC) — a label on the repo is not a label on an issue
 
 One skill hardened, one report recovered and published, one daily update.
@@ -2073,26 +2156,34 @@ open skills/repo-creator/SKILL.md
 
 | Category | Count | Last Updated |
 |----------|-------|-------------|
-| Skills | 48 loadable / 53 dirs | 2026-12-08 |
-| Prompts | 194 | 2026-12-08 |
+| Skills | 48 loadable / 53 dirs | 2026-12-29 |
+| Prompts | 201 | 2026-12-29 |
 | Commands | 5 | 2026-07-23 |
 | Tool Guides | 173 | 2026-12-08 |
 | Agents | 3 | 2026-07-23 |
 | Orchestrators | 1 | 2026-07-23 |
 | Scripts | 7 | 2026-11-23 |
-| Daily Updates | 166 | 2026-12-26 |
+| Daily Updates | 167 | 2026-12-29 |
 | Reports | 36 | 2026-12-26 |
-| tiny-* Ecosystem Repos | 140 | 2026-12-08 |
-| Additional hussain-alsaibai Repos | 48 | 2026-12-08 |
+| tiny-* Ecosystem Repos | 140 | 2026-12-29 |
+| Additional hussain-alsaibai Repos | 51 | 2026-12-29 |
 
-**Every row above was re-derived from the tree on 2026-12-08 14:30Z.** The
-repo counts were re-derived from the GitHub API on the same day: **188 repos
-total** = 140 `tiny-*` + 48 other, of which 23 are forks (165 non-fork).
-`tiny-mem` is the one `tiny-*` repo with no real code (its `main` branch holds
-a single README heading); the ecosystem prose below still says 133/134, and
-the API says 140 exist / 139 have code.
-(`ls prompts/*.md | wc -l` -> 194, `ls tools/*.md | wc -l` -> 173,
-`ls daily-updates/*.md | wc -l` -> 165, `ls -d skills/*/ | wc -l` -> 53,
+**Every row above was re-derived from the tree on 2026-12-29 18:00Z.** The
+repo counts were re-derived from the GitHub API on the same day, using the
+same endpoint the repo-health sweep uses
+(`/user/repos?affiliation=owner`): **191 repos total** = 140 `tiny-*` + 51
+other, of which **26 are forks** (165 non-fork). Two of the 191 are private
+(`openclaw-workspace`, `zz-protection-test`), which is why
+`/users/hussain-alsaibai/repos` reports **189** — the public list omits them.
+The sweep agrees exactly: `repo-health-report.json` reads
+`totalRepos 191, ownRepos 165, forks 26`, 191 green / 0 yellow / 0 red,
+154 CI pass, 0 open issues, 0 open PRs, 6 stars, `newRepos: ["neo"]`.
+Three repos created since 2026-12-25 — `neo`, `xybrid`, `brainapi2` — are
+**forks with 0 stars**, and `brainapi2`'s LICENSE is Business Source 1.1
+(`spdx_id: NOASSERTION`), so none of the three was added to the ecosystem
+table.
+(`ls prompts/*.md | wc -l` -> 201, `ls tools/*.md | wc -l` -> 173,
+`ls daily-updates/*.md | wc -l` -> 167, `ls -d skills/*/ | wc -l` -> 53,
 `ls skills/*/SKILL.md | wc -l` -> 48; `scripts/check_structure.py` ->
 48 total, 48 loadable, 0 pending). The 2026-11-30 commit edits this table and
 the prose above it in the same commit, because the previous drift was exactly
@@ -2101,16 +2192,25 @@ that: prose counts updated, table left standing. The table was accurate on its o
 prose counts above it and left the table untouched — the "one copy of the old
 number left standing beside the correction" sibling this README already warns
 about. `tiny-*` counts are from
-`gh repo list hussain-alsaibai --limit 300 --json name` → **141** of 188
+`gh repo list hussain-alsaibai --limit 300 --json name` → **140** of 191
 repos (the 137 was a hand-maintained list, not an API count).
 
-**The `tiny-*` count is 141 while the API reports 140 names starting with
-`tiny-`.** The split is deliberate and it is `fast-cache`: the ecosystem index
-treats `fast-cache` and `snapdb` as siblings (the `update_ecosystem_links.py`
-sibling list carries both), so the ecosystem row counts 140 `tiny-`-prefixed
-repos + `fast-cache` = 141, and the additional row counts the other 47.
-141 + 47 = 188, which is the whole account. Re-derived on 2026-12-05 against
-`gh repo list hussain-alsaibai --limit 500` (188 repos, 2 private).
+**The two repo rows are an account-wide partition, and the account grew.**
+The `tiny-* Ecosystem Repos` row counts the **140** names the API reports
+starting with `tiny-`; the `Additional hussain-alsaibai Repos` row counts
+everything else the account owns. **140 + 51 = 191**, the whole account, and
+that is the same 191 `repo-health-report.json` reports as `totalRepos`.
+Through 2026-12-08 the split was 141 + 47 = 188: the ecosystem row then
+counted 140 `tiny-` names **plus `fast-cache`** (the ecosystem index treats
+`fast-cache` and `snapdb` as siblings — the `update_ecosystem_links.py`
+sibling list carries both — so `fast-cache` was counted as ecosystem). The
+account then grew by **three repos** — `neo`, `xybrid` and `brainapi2`, all
+forks with 0 stars, all created 2026-12-26 to 2026-12-28 and **none** added
+to the ecosystem table. Counting `fast-cache` in the additional row instead
+of the ecosystem row makes the two rows sum to the account instead of to an
+older account size; the ecosystem **table** below is unaffected and still
+lists all 140 `tiny-*` repos plus `fast-cache`, `snapdb` and 8 other
+non-`tiny-` repos.
 
 **The table was three weeks stale when this run found it** — the last edit
 was 2026-11-30, and the 2026-12-01, 2026-12-02 and 2026-12-05 commits all
@@ -2559,6 +2659,10 @@ dev-masterkit/
 | `a-green-badge-from-november-is-not-a-green-badge-today` | A badge is a timestamp, not a property | A repo whose last push predates the runner-image move; a green badge on a stale run | [NEW 2026-12-08] |
 | `a-true-verdict-with-a-false-explanation-is-worse-than-a-false-verdict` | A verdict and its explanation must agree | A check that reports PUBLISHED / NOT PUBLISHED and names the wrong reason | [NEW 2026-12-08] |
 | `a-stale-next-run-at-ms-means-the-job-is-dead-not-late` | An enabled flag is a claim about intent, not scheduling | A cron job that has not fired since a gateway restart | [NEW 2026-12-08] |
+| `a-benchmark-nobody-measures-is-a-number-nothing-checks` | A published benchmark number needs a CI job that measures it | 6 of 7 flagship repos publish a rate nobody re-measures | [NEW 2026-12-29] |
+| `a-ceiling-hit-counter-is-the-signal-a-percentage-hides` | Read the ceiling-hit counter, not a re-sampled percentage | `memory.events: max` climbing while the percentage falls | [NEW 2026-12-29] |
+| `a-job-with-no-threadid-announces-into-the-chat-root` | A job with no threadId announces into the chat root | 5 of 24 announce jobs have no topic segment | [NEW 2026-12-29] |
+| `a-job-list-is-a-view-and-the-view-hides-what-you-grepped-for` | Match a job by id, never by the name the listing renders | 10 of 34 job names are ungreppable in the text listing | [NEW 2026-12-29] |
 
 ## 🏗️ Our Tools
 
@@ -2685,6 +2789,7 @@ Production-tested tools and libraries built by this team:
 | [tiny-repl](https://github.com/hussain-alsaibai/tiny-repl) | Interactive debugging REPL for AI agent pipelines. Replay steps, diff runs, inspect state | ⭐0 | Python |
 | [tiny-retry-plus](https://github.com/hussain-alsaibai/tiny-retry-plus) | Zero-dependency retry with jitter, adaptive backoff, and circuit-breaker integration. Sync + async. MIT | ⭐0 | Python |
 | [tiny-rfc9457](https://github.com/hussain-alsaibai/tiny-rfc9457) | Zero-dependency RFC 9457 Problem Details for Python. Structured error responses with the standard type/title/status/detail/instance fields. Part of... | ⭐0 | Python |
+| [tiny-route-redact](https://github.com/hussain-alsaibai/tiny-route-redact) | Framework-agnostic path redaction middleware. Masks credential-shaped path components (UUIDs, hex, base64url, JWT fragments, AWS/GitHub/Stripe/OpenAI/Google keys) and **fails closed** — raises `RedactionUnavailable` instead of logging a secret. WSGI + ASGI | ⭐0 | Python |
 | [tiny-sandbox](https://github.com/hussain-alsaibai/tiny-sandbox) | Tiny secure Python code execution sandbox using AST transformation. Zero dependencies | ⭐0 | Python |
 | [tiny-safeexec](https://github.com/hussain-alsaibai/tiny-safeexec) | **A declared copy of `tiny-sandbox`** — byte-identical module, README says so in its H1. Excluded from the ecosystem index; its README still claims both repos share the PyPI name `tiny-sandbox`, which its own `pyproject.toml` contradicts as of 2026-12-07 | ⭐0 | Python |
 | [tiny-scheduler](https://github.com/hussain-alsaibai/tiny-scheduler) | Zero-dependency cron scheduler for Python. Cron expressions, intervals, one-shot timers, async. Pure stdlib | ⭐0 | Python |
@@ -2716,7 +2821,7 @@ Production-tested tools and libraries built by this team:
 | [tiny-prompt](https://github.com/hussain-alsaibai/tiny-prompt) | Prompt templating, chain-of-thought and few-shot management for agents | ⭐0 | Python |
 | [tiny-webhook](https://github.com/hussain-alsaibai/tiny-webhook) | Production webhook handler — HMAC verification, idempotency guard, dead-letter queue, retry policy | ⭐0 | Python |
 
-*All tools follow the "zero-dependency, single-file" philosophy where the target runtime allows it. Total ecosystem: **140 tiny-* libraries** spanning routers, config, CLI, logging, validation, workers, events, HTTP, agents, embeddings, MCP, rate limiting, retry, RBAC, pooling, composition, tracing, secrets, cron, feature flags, queues, metrics, timeouts, idempotency, budgets, durable event streams, authorization, eval, LLM clients, and OTLP tracing (~89,400+ LOC lib + ~44,300+ LOC of tests across the stack). Counts measured from the published `main` branches on 2026-11-04; the previous figures (42 libraries, ~23,800 LOC, ~890 tests) were stale and predated 88 libraries. Note: 16 unfilled template entries removed from ecosystem count on 2026-08-07. This number is **measured, not carried forward**: re-measured against the GitHub API on **2026-12-07**, **140 `tiny-*` repos exist** and **all 140 contain real code** (a `pyproject.toml`, `package.json`, `setup.py`, or a `.py` file). `tiny-mem` was the one empty stub — and on **2026-12-07** it was merged to `main` (`35bff86`) with its three backends, 58 tests, the MIT `LICENSE` and the `__init__.py` it was missing. **All 140 now count, and none is empty.** The Python/Node split is easy to get wrong: a check that looks only for `pyproject.toml` reports 124 and wrongly calls six published Node libraries (`tiny-budget-js`, `tiny-circuit`, `tiny-eventbus`, `tiny-otel`, `tiny-policy`, `tiny-semaphore-js`) empty. `tiny-safeexec` is a duplicate of `tiny-sandbox` but does contain code, so it is counted — **and its README was corrected on 2026-12-07 (`f4e0f03`): it claimed both repos declare `name = \"tiny-sandbox\"` in `pyproject.toml`, which its own `pyproject.toml` contradicted. They never collided, and neither name is on PyPI (both 404). The copy is still a copy; the stated reason was not.*
+*All tools follow the "zero-dependency, single-file" philosophy where the target runtime allows it. Total ecosystem: **140 tiny-* libraries** spanning routers, config, CLI, logging, validation, workers, events, HTTP, agents, embeddings, MCP, rate limiting, retry, RBAC, pooling, composition, tracing, secrets, cron, feature flags, queues, metrics, timeouts, idempotency, budgets, durable event streams, authorization, eval, LLM clients, and OTLP tracing (~89,400+ LOC lib + ~44,300+ LOC of tests across the stack). Counts measured from the published `main` branches on 2026-11-04; the previous figures (42 libraries, ~23,800 LOC, ~890 tests) were stale and predated 88 libraries. Note: 16 unfilled template entries removed from ecosystem count on 2026-08-07. This number is **measured, not carried forward**: re-measured against the GitHub API on **2026-12-29**, **140 `tiny-*` repos exist** and **all 140 contain real code** (a `pyproject.toml`, `package.json`, `setup.py`, or a `.py` file). The 2026-12-29 sweep diffed the 140 against the README table and found **one missing**: `tiny-route-redact` — a non-fork, MIT, single-file repo with 23 tests and a CI workflow, published since 2026-11-09 but never listed. It was added on 2026-12-29; the table now carries **140 `tiny-*` rows**, matching the API. `tiny-mem` was the one empty stub — and on **2026-12-07** it was merged to `main` (`35bff86`) with its three backends, 58 tests, the MIT `LICENSE` and the `__init__.py` it was missing. **All 140 now count, and none is empty.** The Python/Node split is easy to get wrong: a check that looks only for `pyproject.toml` reports 124 and wrongly calls six published Node libraries (`tiny-budget-js`, `tiny-circuit`, `tiny-eventbus`, `tiny-otel`, `tiny-policy`, `tiny-semaphore-js`) empty. `tiny-safeexec` is a duplicate of `tiny-sandbox` but does contain code, so it is counted — **and its README was corrected on 2026-12-07 (`f4e0f03`): it claimed both repos declare `name = \"tiny-sandbox\"` in `pyproject.toml`, which its own `pyproject.toml` contradicted. They never collided, and neither name is on PyPI (both 404). The copy is still a copy; the stated reason was not.*
 
 ### 🆕 Latest additions (2026-08-31) — tiny-semantic-cache + tiny-workflow-engine + tiny-ai-workflow
 - **tiny-semantic-cache** — Vector-similarity cache with BM25+cosine scoring, auto-threshold, TTL, LRU eviction. ~580 LOC · 38 tests · MIT. https://github.com/hussain-alsaibai/tiny-semantic-cache

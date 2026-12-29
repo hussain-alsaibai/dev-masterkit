@@ -1,6 +1,6 @@
 ---
 name: health-monitor
-description: Run periodic host health checks for disk, memory, webhook server, and gateway, alert via FalconEye above configurable thresholds, and auto-restart the webhook server when it dies. Use when setting up system monitoring or when diagnosing why a service stopped responding.
+description: Run periodic host health checks for disk, memory, cgroup pressure, webhook server, and gateway, alert via FalconEye above configurable thresholds, and auto-recover when a service or the container memory ceiling trips. Use when setting up system monitoring or when diagnosing why a service stopped responding or why a container is thrashing at a "healthy" memory reading.
 ---
 
 # Health Monitor Skill
@@ -42,8 +42,79 @@ console.log(health.memory.usage); // Memory usage %
 |-----------|-------|-----------|
 | Disk Usage | `df -h /` | Alert at >90% |
 | Memory Usage | `free` | Alert at >90% |
+| Cgroup Memory | `/sys/fs/cgroup/memory.current` | Alert at **>=85%** of `memory.max` |
+| Cgroup Ceiling Hits | `/sys/fs/cgroup/memory.events` (`max` delta) | Alert on **any** ceiling hit since the last check |
 | Webhook Server | HTTP HEAD :63360 | Restart if down |
 | Gateway | HTTP HEAD :63362 | Report if down |
+
+In a container, the cgroup limit is the real constraint — `free` reads the
+host and will look comfortable while the cgroup is at its ceiling.
+
+### Cgroup ceiling hits are the signal a percentage hides
+
+`memory.events: max` counts how many times the kernel had to force the
+cgroup back under `memory.max`. **A percentage is a snapshot; the counter is a
+history.** Only the history says whether the limit is being hit.
+
+Measured 2026-12-29: the cgroup oscillated between **73% and 96%** and hit the
+ceiling repeatedly while the monitor reported "All systems healthy". The first
+sample read exactly **85%**, and the comparison was `usagePercent > 85`
+(strictly greater) — an off-by-one at the boundary, and a signal the
+percentage never carries.
+
+`checkCgroupPressure()` therefore:
+
+1. reads `memory.events` (`max` / `oom` / `oom_kill`),
+2. persists the counter to `/tmp/health-monitor-state.json`,
+3. reports the **delta since the last check**, and
+4. treats a ceiling hit inside one interval as a warning **even when the
+   sampled percentage looks calm** — the kernel pushes the cgroup back under
+   the limit for a moment, so a percentage sampled right after can look calm
+   while the heap is still growing.
+
+Verified in isolation against a live container: seeded `max=600` against a
+live 634 correctly reported `ceiling hit 34x since last check` and took the
+recovery branch. Production runs report `no ceiling hits since last check`.
+
+The counter's value is the point, not just its existence: on 2026-12-29 it
+read **10516** in the morning, **11068** at 13:07 UTC and **11769** at
+18:16 UTC, while the sampled percentage fell from **99.4%** to **82.5%** as a
+reclaim landed in between. **A sample moves; the counter only goes up.** That
+is why the delta since the last check is the signal, and why a calm
+percentage is not evidence that the thrash stopped.
+
+**What this cannot do:** prevent the thrash. The cgroup limit is 4096 MiB and
+the gateway's structural anon heap is ~1.9–2.2 GiB, so the container
+permanently lives near the ceiling. The fix is a container recreate with
+`memory.max` >= 8 GiB (or swap headroom) — an owner action.
+
+### Cron fleet checks
+
+`checkCronFleet()` flags enabled jobs that will never fire again. Two
+separate false positives have bitten it, both fixed:
+
+1. **A job that ran recently** is an admission deferral, not a dead job.
+   Only flag a job silent for over 2 hours.
+2. **A job that is running RIGHT NOW is not dead.** While a run is in flight
+   the scheduler pins `nextRunAtMs` to the start of that run, so
+   `nextRunAtMs` is always in the past. Flagging it made every
+   concurrently-running job look overdue. Exclude jobs with a fresh
+   `runningAtMs`.
+
+A genuinely dead job is one whose `nextRunAtMs` is in the past AND that has
+not run recently AND that is not currently running. Repair is
+`openclaw cron disable <id> && openclaw cron enable <id>`.
+
+> **Count jobs from the JSON form.** `openclaw cron list` prints all 34
+> rows, but **10 of the 34 canonical job names are not greppable in the text
+> output** — 8 are truncated with `...` (`daily-dev-masterkit-update` →
+> `daily-dev-masterkit-u...`) and 2 are replaced by a `displayName`
+> (`heartbeat-main` → `Heartbeat (main)`). A grep for a job's name can
+> return nothing from a listing that plainly contains it. Count from
+> `openclaw cron list --json` and match by **id**, never by name. Verified
+> 2026-12-29: 34 text rows, 34 JSON jobs, identical id sets, 24 of 34
+> canonical names greppable. See
+> `prompts/a-job-list-is-a-view-and-the-view-hides-what-you-grepped-for.md`.
 
 ## Alert Format
 
@@ -59,12 +130,45 @@ Webhook Server: Connection refused
 
 When services are detected as down:
 1. Webhook Server: Automatically restart process via `restart-webhook.sh`
-2. Other services: Report only (manual intervention needed)
+2. Cgroup memory over threshold: run `reclaim-memory.sh` (see below)
+3. Other services: Report only (manual intervention needed)
 
 > The restart logic lives in `restart-webhook.sh` as a **separate script file**.
 > Do not inline the `pkill` + restart into a single command line: `pkill -f`
 > matches the invoking shell's own cmdline and SIGTERMs it, so the restart never
 > runs and the recovery silently reports success.
+
+### Cgroup memory reclaim (`reclaim-memory.sh`)
+
+The cgroup limit (4096 MiB) is the real constraint, and the gateway's own
+JS heap sits at ~2.2 GiB of anon memory, so the container lives near its
+ceiling and trips the threshold repeatedly.
+
+Both native reclaim knobs are **unavailable from inside the container**:
+
+- `/sys/fs/cgroup/memory.reclaim` - root-owned, mode `--w-------`, and privilege elevation is unavailable here
+- `/proc/sys/vm/drop_caches` - read-only filesystem
+
+The one lever that works is `POSIX_FADV_DONTNEED` on regular files, which
+releases clean file-backed page cache. Measured 2026-12-28: **11.15 GiB**
+reclaimed across 396k files, cgroup **97% -> 75%**.
+
+`reclaim-memory.sh` does four things:
+
+1. `evict-page-cache.py` over the big trees (repo checkouts, toolchains,
+   system dirs) - two passes.
+2. Purges regenerable package-manager caches (npm/yarn/pnpm/uv/pip).
+3. Prunes deleted-session archives older than 14 days.
+4. Truncates logs over 20 MiB.
+
+**It deliberately does NOT restart the gateway.** A restart is the only way
+to reclaim the anon heap, but restarting mid-run kills the cron jobs that
+are executing (a restart on 2026-12-26 left 19 jobs dead). Only restart
+the gateway when no cron job is running.
+
+**It does NOT shrink anon memory.** If the cgroup still sits high after a
+reclaim, the remaining pressure is the gateway heap, and the fix is an
+operator-scheduled restart or a raised cgroup limit.
 
 ## Logs
 
