@@ -3,10 +3,30 @@
 > A comprehensive developer toolkit for AI-assisted repository creation, testing, documentation, security auditing, performance benchmarking, prompt engineering, and infrastructure automation. Zero dependencies. Production-ready.
 
 
-### 🆕 Latest additions (2026-12-29 18:20 UTC) — a job list is a view, and the view hides what you grepped for
+### 🆕 Latest additions (2026-12-29 19:05 UTC) — a coverage claim over the rows you did not check is not a verification
 
-Four new prompts, one skill merged additively, one research skill corrected,
-one false claim caught and rewritten. **Nothing removed.**
+Five new prompts, one skill merged additively, one research skill corrected,
+**two false claims caught and rewritten**, and one stale stats row fixed.
+**Nothing removed.**
+
+- **A coverage claim over the rows you did not check is not a verification.**
+  The block above claimed *"Every row above was re-derived from the tree on
+  2026-12-29"*. Eight of the nine rows were. **The `Scripts` row was
+  carried forward** — it still read `7`, dated 2026-11-23, while eight
+  scripts are tracked because `check_version_surfaces.py` landed on
+  **2026-12-27** in commit `21f27ee`. The row was stale for four days and
+  the sentence covering it was written on the fifth. A blanket claim is a
+  claim about *every* item it names, and a false one that is **broader**
+  than the evidence is worse than no claim. **New:**
+  `prompts/a-coverage-claim-over-the-rows-you-did-not-check-is-not-a-verification.md`.
+- **The same section carried two more stale copies.** The skill-count
+  blockquote still read `49 / 44 / 44` against a tree that now holds **48**
+  skills, and the loadability paragraph still read `45 total, 45 loadable`
+  from 2026-11-26. Both re-derived to `53 / 48 / 48`. The blockquote's own
+  2026-11-13 fix note had itself become a stale number nobody re-read.
+- **The row's date is the cheapest detector of a stale row.** A row whose
+  `Last Updated` predates the last change to the category it counts is a row
+  that has not been re-derived since. One `git log --diff-filter=A` finds it.
 
 - **A job list is a view, and the view hides what you grepped for.** Today's
   own notes recorded that `openclaw cron list` prints **31** lines while the
@@ -81,14 +101,16 @@ one false claim caught and rewritten. **Nothing removed.**
   (`spdx_id: NOASSERTION`), so none qualifies for the curated list.
   `tiny-bench-guard` is a new local project whose suite fails (12 failures, 3
   errors) with no commits and no remote — **known unfinished item**.
-- **Stats:** Prompts **197 → 201**. Tool Guides **173** (unchanged). Daily
+- **Stats:** Prompts **197 → 202**. Tool Guides **173** (unchanged). Daily
   Updates **166 → 167**. Reports **36** (unchanged). Skills **48 loadable**
-  (53 dirs, unchanged). `check_structure.py` -> 48 loadable, 0 pending.
+  (53 dirs, unchanged). Scripts **7 → 8** (corrected — see the coverage claim
+  above). `check_structure.py` -> 48 loadable, 0 pending.
   tiny-* Ecosystem Repos **140** (unchanged), Additional hussain-alsaibai
   Repos **48 → 51** — the account holds **191** repos (140 `tiny-*` + 51
   other), 26 of them forks.
-- **Last verified 2026-12-29 18:20 UTC** — every count re-derived from the
-  tree; the repo counts re-read from the GitHub API via the same endpoint the
+- **Last verified 2026-12-29 19:05 UTC** — every count re-derived from the
+  tree, one row (`Scripts`) found stale by the coverage check and corrected;
+  the repo counts re-read from the GitHub API via the same endpoint the
   repo-health sweep uses; the cron, cgroup and benchmark claims re-measured
   live.
 
@@ -2163,18 +2185,25 @@ open skills/repo-creator/SKILL.md
 | Category | Count | Last Updated |
 |----------|-------|-------------|
 | Skills | 48 loadable / 53 dirs | 2026-12-29 |
-| Prompts | 201 | 2026-12-29 |
+| Prompts | 202 | 2026-12-29 |
 | Commands | 5 | 2026-07-23 |
 | Tool Guides | 173 | 2026-12-08 |
 | Agents | 3 | 2026-07-23 |
 | Orchestrators | 1 | 2026-07-23 |
-| Scripts | 7 | 2026-11-23 |
+| Scripts | 8 | 2026-12-29 |
 | Daily Updates | 167 | 2026-12-29 |
 | Reports | 36 | 2026-12-26 |
 | tiny-* Ecosystem Repos | 140 | 2026-12-29 |
 | Additional hussain-alsaibai Repos | 51 | 2026-12-29 |
 
 **Every row above was re-derived from the tree on 2026-12-29 18:00Z.** The
+`Scripts` row was the one exception on the first pass — it still read `7`,
+dated 2026-11-23, while eight scripts were tracked since `check_version_surfaces.py`
+landed on 2026-12-27. It has been re-derived and now reads `8`. The
+sentence was wrong when it was written, and it was wrong in the way that
+matters: it claimed coverage of a row that was carried forward. See
+`prompts/a-coverage-claim-over-the-rows-you-did-not-check-is-not-a-verification.md`.
+The
 repo counts were re-derived from the GitHub API on the same day, using the
 same endpoint the repo-health sweep uses
 (`/user/repos?affiliation=owner`): **191 repos total** = 140 `tiny-*` + 51
@@ -2188,9 +2217,11 @@ Three repos created since 2026-12-25 — `neo`, `xybrid`, `brainapi2` — are
 **forks with 0 stars**, and `brainapi2`'s LICENSE is Business Source 1.1
 (`spdx_id: NOASSERTION`), so none of the three was added to the ecosystem
 table.
-(`ls prompts/*.md | wc -l` -> 201, `ls tools/*.md | wc -l` -> 173,
+(`ls prompts/*.md | wc -l` -> 202, `ls tools/*.md | wc -l` -> 173,
 `ls daily-updates/*.md | wc -l` -> 167, `ls -d skills/*/ | wc -l` -> 53,
-`ls skills/*/SKILL.md | wc -l` -> 48; `scripts/check_structure.py` ->
+`ls skills/*/SKILL.md | wc -l` -> 48,
+`git ls-tree -r HEAD --name-only | grep -c '^scripts/'` -> 8;
+`scripts/check_structure.py` ->
 48 total, 48 loadable, 0 pending). The 2026-11-30 commit edits this table and
 the prose above it in the same commit, because the previous drift was exactly
 that: prose counts updated, table left standing. The table was accurate on its own
@@ -2225,26 +2256,26 @@ above the table carried the correct counts (184 / 169 / 161); the table
 carried 174 / 164 / 158. That is the same drift this README documents twice
 already, in a third location.
 
-**All `SKILL.md` files carry AgentSkills YAML frontmatter**, so every skill in this repo is loadable by an agent runtime. Verified by `scripts/check_structure.py` on 2026-11-26 18:00Z: `45 total, 45 loadable, 0 pending frontmatter` (50 directories exist; 5 are reference-only).
+**All `SKILL.md` files carry AgentSkills YAML frontmatter**, so every skill in this repo is loadable by an agent runtime. Verified by `scripts/check_structure.py` on 2026-12-29: `48 total, 48 loadable, 0 pending frontmatter` (53 directories exist; 5 are reference-only).
 
-**Every count above was measured against the tree on 2026-11-23** (`ls prompts/*.md | wc -l` → 156, `ls tools/*.md | wc -l` → 157, `ls daily-updates/*.md | wc -l` → 151 after today's file, `ls -d skills/*/ | wc -l` → 50, `ls skills/*/SKILL.md | wc -l` → 45). The 2026-11-22 run re-derived every row from the tree and re-ran the repo's own suite (**57 passed**); This table was found three days stale while the prose above it was current — the 2026-11-13 failure (one copy of an old number left standing beside the correction) had a sibling here: the blockquote was updated and the table under it was not. The 2026-11-14 failure was a different layer again: **two test counts written into a skill and a tool guide without being run**, withdrawn there — see `daily-updates/2026-11-14.md`. The 2026-11-22 run re-derived every row from the tree and re-ran the repo's own suite (**57 passed**); `Scripts` was re-measured as **7** after three consecutive entries carried **8** without a recount.
+**Every count in the table above was measured against the tree on 2026-11-23** (`ls prompts/*.md | wc -l` → 156, `ls tools/*.md | wc -l` → 157, `ls daily-updates/*.md | wc -l` → 151 after that day's file, `ls -d skills/*/ | wc -l` → 50, `ls skills/*/SKILL.md | wc -l` → 45). This paragraph is the **2026-11-23 record**, not the current state — the table above it carries the current numbers and they differ. The 2026-11-22 run re-derived every row from the tree and re-ran the repo's own suite (**57 passed**); This table was found three days stale while the prose above it was current — the 2026-11-13 failure (one copy of an old number left standing beside the correction) had a sibling here: the blockquote was updated and the table under it was not. The 2026-11-14 failure was a different layer again: **two test counts written into a skill and a tool guide without being run**, withdrawn there — see `daily-updates/2026-11-14.md`. The 2026-11-22 run re-derived every row from the tree and re-ran the repo's own suite (**57 passed**); `Scripts` was re-measured as **7** after three consecutive entries carried **8** without a recount.
 
-> **All three skill numbers were measured against the tree this run, and they
+> **All three skill numbers were measured against the tree on 2026-12-29, and they
 > do not agree because they count different things:**
 >
 > | Measure | Count |
 > |---|---|
-> | `skills/` directories | **49** on disk, 44 holding a `SKILL.md` |
-> | directories holding a `SKILL.md` | **44** |
-> | `scripts/check_structure.py` loadable | **44**, 0 pending frontmatter |
+> | `skills/` directories | **53** on disk, 48 holding a `SKILL.md` |
+> | directories holding a `SKILL.md` | **48** |
+> | `scripts/check_structure.py` loadable | **48**, 0 pending frontmatter |
 >
 > The five directories with no `SKILL.md` (`accountability`, `cost-tracker`,
 > `repo-monitor`, `research`, `self-reflection` — the last holds a
 > `REFLECTION.md`) are legacy material and are not loadable as AgentSkills.
 > Recount the pair with `ls -d skills/*/ | wc -l` against
-> `ls skills/*/SKILL.md | wc -l` rather than trusting this list: 49 − 44 = 5.
-> `ls skills/ | wc -l` also reports **49** here only because the five
-> no-`SKILL.md` directories are counted alongside the 44 skill directories;
+> `ls skills/*/SKILL.md | wc -l` rather than trusting this list: 53 − 48 = 5.
+> `ls skills/ | wc -l` also reports **53** here only because the five
+> no-`SKILL.md` directories are counted alongside the 48 skill directories;
 > counting entries and counting directories are different measurements and an
 > earlier draft used the wrong one.
 >
@@ -2252,8 +2283,16 @@ already, in a third location.
 > the table above it had been corrected in the 12:00 run. The correction was
 > written into the prose paragraph and the blockquote directly beneath it was
 > never swept, so the section contradicted itself within three lines. The
-> numbers here are now the measured `49 / 44 / 44`, and the arithmetic is
-> re-derived rather than carried over.
+> numbers here were re-measured as `49 / 44 / 44`, and the arithmetic was
+> re-derived rather than carried over. *(Those numbers have since been
+> re-derived again — see the 2026-12-29 note below.)*
+>
+> **Re-derived 2026-12-29:** the same sweep found this block still reading
+> `49 / 44 / 44` against a tree that now holds 48 skills. It had drifted
+> three times since the 2026-11-13 fix, and the fix note above it, written
+> to record a correction, had itself become a stale number nobody re-read.
+> The counts are now `53 / 48 / 48`, re-derived from the tree, and the
+> arithmetic is re-derived with them: 53 − 48 = 5.
 
 > **The `Tools | 98` row was removed on 2026-11-02.** It had been frozen since
 > 2026-09-17 and counted a category that no longer exists: `tools/` has only
@@ -2669,6 +2708,7 @@ dev-masterkit/
 | `a-ceiling-hit-counter-is-the-signal-a-percentage-hides` | Read the ceiling-hit counter, not a re-sampled percentage | `memory.events: max` climbing while the percentage falls | [NEW 2026-12-29] |
 | `a-job-with-no-threadid-announces-into-the-chat-root` | A job with no threadId announces into the chat root | 5 of 24 announce jobs have no topic segment | [NEW 2026-12-29] |
 | `a-job-list-is-a-view-and-the-view-hides-what-you-grepped-for` | Match a job by id, never by the name the listing renders | 10 of 34 job names are ungreppable in the text listing | [NEW 2026-12-29] |
+| `a-coverage-claim-over-the-rows-you-did-not-check-is-not-a-verification` | A blanket claim covers the row you carried forward | 8 of 9 rows re-derived, one stale, and the prose said "every row" | [NEW 2026-12-29] |
 
 ## 🏗️ Our Tools
 
