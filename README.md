@@ -21,7 +21,13 @@ one false claim caught and rewritten. **Nothing removed.**
   job names are not greppable in the text output at all** (8 truncated with
   `...`, 2 replaced by a `displayName`). Only **24 of 34** appear verbatim. A
   grep for the job you are debugging returns nothing from a listing that
-  plainly contains it. **New:**
+  plainly contains it. Re-measured: names are cut to **21 characters + `...`**,
+  so the threshold is **`len(name) > 24`**, and the 8 truncated names are
+  exactly the 8 longer than 24 characters. The JSON form fails in the
+  **opposite** direction — a plain grep of the JSON file over-counts (3 vs 1
+  for `daily-dev-masterkit-update`) because the name also appears in *other*
+  jobs' run summaries, so count the **`name` field** of the parsed JSON.
+  **New:**
   `prompts/a-job-list-is-a-view-and-the-view-hides-what-you-grepped-for.md`
   (renamed from a file whose name asserted the false mechanism).
 - **A benchmark nobody measures is a number nothing checks.** Of the seven
