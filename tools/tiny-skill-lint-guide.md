@@ -1,30 +1,44 @@
 # tiny-skill-lint Guide
 
 > Zero-dependency SKILL.md tooling: a frontmatter **linter** and a body
-> **prompt-injection scanner**. 1,112 LOC across three files, 113 tests,
-> stdlib-only.
+> **prompt-injection scanner**. 1,170 LOC across three source files,
+> 119 tests, stdlib-only.
 
 **Repo:** `github.com/hussain-alsaibai/tiny-skill-lint`
-**Version:** 0.4.0 (`main`, commit `646a6aa`)
-**Last verified:** 2026-12-07 — **112 passed, 1 skipped** on Python 3.12.15,
-run from a clone of `main`. The 19-code catalogue below was read out of
-`ERROR_CODES` on the same day. The `tiny_skill_scan` rule table was read
-out of `RULES` on the same day. The guide previously said **0.3.0 / 38
-tests / branch `fix/e019-dogfood`** — that work landed on `main` as PRs #2
-and #3, and a second tool shipped after it.
+**Version:** 0.5.0 (`main`, commit `7fd5036`)
+**Last verified:** 2026-12-30 — **118 passed, 1 skipped** on Python 3.13.5,
+run from a clone of `main` in a `uv` venv (`uv venv /tmp/tvl-venv --python 3.13`).
+The 19-code catalogue below was read out of `ERROR_CODES` on the same day.
+The `tiny_skill_scan` rule table was read out of `RULES` on the same day.
+The guide previously said **0.4.0 / 112 passed / `646a6aa`** — that was the
+state of `main` on 2026-12-07, and two commits have landed since.
 
-## What changed since 2026-11-09
+## What changed since 2026-12-07
 
-| | 2026-11-09 (this guide said) | 2026-12-07 (measured) |
+| | 2026-12-07 (this guide said) | 2026-12-30 (measured) |
 |---|---|---|
-| version | 0.3.0 on a branch | **0.4.0** on `main` (`646a6aa`) |
-| tests | 38 | **112 passed, 1 skipped** |
-| files | one (`tiny_skill_lint.py`, 329 LOC) | **three** — `tiny_skill_lint.py` 345 LOC, `tiny_skill_scan.py` 645 LOC, `claim_lint.py` 122 LOC |
-| surface | linter only | linter **+** body scanner (`tiny_skill_scan`) **+** claims check (`--claims`) |
+| version | 0.4.0 (`646a6aa`) | **0.5.0** (`7fd5036`) |
+| tests | 112 passed, 1 skipped | **118 passed, 1 skipped** |
+| files | three | **three** — `tiny_skill_lint.py` 403 LOC, `tiny_skill_scan.py` 645 LOC, `claim_lint.py` 122 LOC |
+| surface | linter + scanner + claims | **unchanged** — same three surfaces, same 19 codes, same 10 scan rules |
+
+### The two commits between 0.4.0 and 0.5.0
+
+```
+e4f6987  fix(lint): parse YAML lists and accept 'triggers', so the linter agrees with tiny-skill-md
+7fd5036  fix(version): sync tiny_skill_scan.__version__ to 0.5.0
+```
+
+`e4f6987` is the substantive one: the frontmatter parser used to reject a
+YAML **list** where a scalar was expected, and did not recognise `triggers`
+as a valid key. That is what `E012 [error] line 6: cannot parse '  author: maton'`
+on `skills/youtube-api-skill/SKILL.md` was — a parser limitation, not a
+malformed skill. The second commit is a version-string sync, so
+`tiny_skill_scan.__version__` agrees with `pyproject.toml`.
 
 **A guide that says "the work is open in PRs" after the PRs merged is a guide
 that stopped reading the repo.** Every version claim above was read from the
-checked-out tree and the upstream `main` ref on 2026-12-07.
+checked-out tree and the upstream `main` ref on 2026-12-30.
 
 ## The second tool: `tiny_skill_scan`
 
@@ -48,7 +62,7 @@ Ten rules, three severity bands:
 | S009 | medium | self-granted scope |
 | S010 | low | verbatim-output fence |
 
-Usage, verified 2026-12-07:
+Usage, verified 2026-12-30:
 
 ```bash
 python -m tiny_skill_scan skills/                     # human output
@@ -60,9 +74,9 @@ python -m tiny_skill_scan skills/ --include-frontmatter
 **Exit code:** non-zero on any *high* severity finding by default; with
 `--strict`, on any finding at all.
 
-Run against this repository's own skills on 2026-12-07:
+Run against this repository's own skills on 2026-12-30:
 ```
-$ python3.12 tiny_skill_scan.py skills/external-pr-rebase-and-maintenance/
+$ python3.13 tiny_skill_scan.py skills/external-pr-rebase-and-maintenance/
 clean: no findings
 ```
 
@@ -79,7 +93,7 @@ The rule is narrow on purpose. `247K val/s`, `12 KB`, `100% offline` and
 coverage claim are facts about the artifact.
 
 ```bash
-$ python3.12 -m tiny_skill_lint skills/ --claims
+$ python3.13 -m tiny_skill_lint skills/ --claims
 no issues
 ```
 
@@ -87,7 +101,7 @@ On this repository's own 48 skills: no issues. See
 `prompts/a-performance-claim-has-a-shape-not-a-value.md` for the wider rule
 behind it.
 
-## The CLI, verified 2026-12-07
+## The CLI, verified 2026-12-30
 
 ```
 usage: tiny-skill-lint [-h] [--format {human,json}] [--strict]
@@ -113,10 +127,12 @@ are trustworthy:
   run: python -m tiny_skill_scan examples/clean-corpus --format json
 ```
 
-Both were run locally on 2026-12-07 and both are clean. The CI matrix is
+Both were run locally on 2026-12-30 and both are clean. The CI matrix is
 `["3.8", "3.9", "3.10", "3.11", "3.12"]` on `ubuntu-24.04` — pinned because
 `ubuntu-latest` moved to 26.04, where `setup-python` has no 3.8/3.9 build
-and those rows die before a test runs.
+and those rows die before a test runs. The matrix has not changed between
+0.4.0 and 0.5.0; the local run above was on 3.13.5, which is **not** in the
+matrix, so a green local run does not prove the 3.8 row still passes.
 
 **Collect by pattern, not by an explicit file list** — that is the CI step's
 own comment, and it is the right rule: a new test file that nobody adds to
@@ -149,24 +165,38 @@ test in `tests/` can substitute for it.
 
 ## Verification status
 
-**2026-12-07** — measured on `main` (`646a6aa`), Python 3.12.15:
+**2026-12-30** — measured on `main` (`7fd5036`), Python 3.13.5, in a `uv` venv
+(`uv venv /tmp/tvl-venv --python 3.13`; `uv pip install --python
+/tmp/tvl-venv/bin/python pytest`):
 
 | surface | result |
 |---|---|
-| `pytest -q` | **112 passed, 1 skipped** |
-| `python -m tiny_skill_lint examples/` | 2 × E011 warnings, exit **0** |
+| `pytest -q` | **118 passed, 1 skipped** (0.31s) |
+| `python -m tiny_skill_lint examples/` | `no issues`, exit **0** |
 | `python -m tiny_skill_scan examples/clean-corpus` | `clean: no findings`, exit **0** |
 | `python -m tiny_skill_scan skills/external-pr-rebase-and-maintenance/` | `clean: no findings`, exit **0** |
 | `python -m tiny_skill_lint skills/ --claims` (this repo's own 48 skills) | `no issues`, exit **0** |
-| `python -m tiny_skill_lint skills/` (this repo's own 48 skills) | E006/E011/E017 findings — **see below** |
+| `python -m tiny_skill_lint skills/` (this repo's own 48 skills) | E006/E011/E012/E017 findings — **see below** |
+
+The `examples/` row changed between 2026-12-07 and 2026-12-30: it used to
+report 2 × E011 warnings and now reports `no issues`. `e4f6987` is the
+commit that changed it.
 
 ### Our own skills fail our own linter
 
 Running the linter against **this repository's** `skills/` directory on
-2026-12-07 returned `E006 [error] Missing required field 'version'` on
+2026-12-30 returned `E006 [error] Missing required field 'version'` on
 several skills, plus `E011` (`when_to_use` missing) and `E017` (first
-sentence over 100 chars) warnings. Exit code **0** — the errors are in
-`skills/`, and the run was against the tree, not the published package.
+sentence over 100 chars) warnings, and one `E012 [error] line 6: cannot parse
+'  author: maton'` on `skills/youtube-api-skill/SKILL.md`. Exit code **0** —
+the errors are in `skills/`, and the run was against the tree, not the
+published package.
+
+**The E012 row is the one to read carefully.** It was a *parser* limitation
+before `e4f6987` (YAML lists and the `triggers` key), and it survives in
+0.5.0 for this one skill. An `E012` on a skill you did not write is usually
+a linter gap, not a broken skill — check the upstream parser before
+rewriting somebody's frontmatter.
 
 That is not a defect in the linter. It is `E006` doing its job: the
 frontmatter in those skills declares `name` and `description` and no
@@ -202,7 +232,7 @@ pip install git+https://github.com/hussain-alsaibai/tiny-skill-lint.git
 
 Or copy `tiny_skill_lint.py` into your repo and run it directly.
 
-**Still not on PyPI** — checked 2026-12-07, `https://pypi.org/pypi/tiny-skill-lint/json`
+**Still not on PyPI** — checked 2026-12-07, (not re-checked 2026-12-30), `https://pypi.org/pypi/tiny-skill-lint/json`
 returns **404**. So the install line is a Git URL, not a package name. (See
 `prompts/pypi-name-collision-is-a-silent-success.md`: the failure mode of a
 `pip install <name>` line that resolves to somebody else's package is a
@@ -241,7 +271,7 @@ assume one gate's green means the other's green.
 
 ## The 19-Code Catalogue
 
-Verified by importing `ERROR_CODES` on **2026-12-07** (19 codes, unchanged
+Verified by importing `ERROR_CODES` on **2026-12-30** (19 codes, unchanged
 from the 2026-11-02 reading):
 
 | Code | Level | Description |
@@ -318,7 +348,7 @@ from tiny_skill_lint import lint_file, lint_paths, LintRecord, ERROR_CODES
 `lint_file(path)` and `lint_paths(paths)` return `LintRecord` objects with
 `path`, `code`, `level`, and `message` fields.
 
-The scanner's surface, read out of the module on 2026-12-07:
+The scanner's surface, read out of the module on 2026-12-30:
 
 ```python
 from tiny_skill_scan import scan_file, scan_paths, scan_text, RULES, Finding, ScanResult
@@ -345,8 +375,8 @@ tiny-skill-lint = "tiny_skill_lint:main"
 tiny-skill-scan = "tiny_skill_scan:main"
 ```
 
-Re-verified by reading the upstream `pyproject.toml` on **2026-12-07**.
-`version = "0.4.0"`, `name = "tiny-skill-lint"`, `license = {text = "MIT"}`.
+Re-verified by reading the upstream `pyproject.toml` on **2026-12-30**.
+`version = "0.5.0"`, `name = "tiny-skill-lint"`, `license = {text = "MIT"}`.
 
 The `py-modules` key is correct here — several sibling packages shipped
 `py_modules` instead, which is not a valid key and fails the build. **Both**
@@ -355,7 +385,7 @@ scanner is not installed and `python -m tiny_skill_scan` fails on a fresh
 install even though the source is there.
 
 The two console scripts (`tiny-skill-lint`, `tiny-skill-scan`) were added
-in 0.4.0. On this host the module form (`python -m tiny_skill_lint`) was
+in 0.4.0 and are unchanged in 0.5.0. On this host the module form (`python -m tiny_skill_lint`) was
 what was actually run, because the package is not installed into the
 interpreter being used — see the verification table above.
 
