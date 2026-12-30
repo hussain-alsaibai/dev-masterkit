@@ -88,6 +88,30 @@ the gateway's structural anon heap is ~1.9–2.2 GiB, so the container
 permanently lives near the ceiling. The fix is a container recreate with
 `memory.max` >= 8 GiB (or swap headroom) — an owner action.
 
+**Live counter state (2026-12-30).** `memory.events` read `max 13978`,
+`oom 0`, `oom_kill 0`, `oom_group_kill 0`, with `memory.current` at
+**3877478400** of `memory.max` **4294967296** (90.3%) and `memory.peak` at
+**4294983680** — **8 KB over** the limit. The counter climbing while
+`oom_kill` stays at **0** is the signature of ceiling thrash: the kernel
+recovers the cgroup every time and nothing dies, so nothing but the counter
+shows it happened. `memory.stat` at that moment: `slab 908767432`,
+`anon 1813868544`, `file 1083854848`, `kernel 967122944`.
+
+**Reclaim success is measured on `memory.current`, never on a byte count.**
+A recovery routine that reports "reclaimed 11 GiB" while `memory.current`
+goes *up* has made the cgroup worse — walking a tree allocates a dentry and
+an inode per file, charged to the same cgroup the routine is trying to
+empty. Measure the **net effect on `memory.current`** across the whole
+routine; that delta is the only number that answers "did this help?".
+
+**Reproduce the preconditions, not just the symptom.** A zero-cost re-test
+that walks a *warm* tree proves nothing about a cold-tree failure: a 307-path
+walk took 0.00 s and cost nothing because the dentries were already
+resident. Before concluding that a failure will not reproduce, reproduce its
+**conditions**. "I could not reproduce it" is often "I did not reproduce the
+conditions". See
+`prompts/a-recovery-routine-that-allocates-more-than-it-reclaims.md`.
+
 ### Cron fleet checks
 
 `checkCronFleet()` flags enabled jobs that will never fire again. Two
@@ -146,12 +170,21 @@ ceiling and trips the threshold repeatedly.
 
 Both native reclaim knobs are **unavailable from inside the container**:
 
-- `/sys/fs/cgroup/memory.reclaim` - root-owned, mode `--w-------`, and privilege elevation is unavailable here
-- `/proc/sys/vm/drop_caches` - read-only filesystem
+- `/sys/fs/cgroup/memory.reclaim` - root-owned, mode `--w-------`, and privilege elevation is unavailable here (no `sudo` binary; a write attempt returns `Read-only file system`)
+- `/proc/sys/vm/drop_caches` - read-only filesystem (write attempt returns `Read-only file system`)
 
 The one lever that works is `POSIX_FADV_DONTNEED` on regular files, which
 releases clean file-backed page cache. Measured 2026-12-28: **11.15 GiB**
 reclaimed across 396k files, cgroup **97% -> 75%**.
+
+**The per-pass GiB figure is not bytes reclaimed.** The
+`evict-page-cache.py` summary line reports the **apparent file size advised
+to the kernel**, summed from `st_size` — most of those files were never
+resident, so the number overstates what the cgroup gave back. On 2026-12-30
+the log read **"11.30 GiB evicted"** while the actual cgroup delta was
+**~200-450 MB**. **Trust the cgroup delta at the end of the script, never
+the per-pass GiB figure.** See
+`prompts/a-recovery-routine-that-allocates-more-than-it-reclaims.md`.
 
 `reclaim-memory.sh` does four things:
 
@@ -160,6 +193,41 @@ reclaimed across 396k files, cgroup **97% -> 75%**.
 2. Purges regenerable package-manager caches (npm/yarn/pnpm/uv/pip).
 3. Prunes deleted-session archives older than 14 days.
 4. Truncates logs over 20 MiB.
+
+**It is guarded by `flock`.** Two health jobs run on the same `*/6` schedule
+(`health-check-6h` and the older `health-monitor-check`) and fire within
+~5 minutes of each other. Before the guard, both ran this script at once:
+6 eviction passes over ~400k files in 18 minutes on 2026-12-30, which
+drove the cgroup back into the ceiling - producing the very
+`memory.events max` thrash (323 -> 7614) the reclaim was supposed to
+prevent. A concurrent run now exits 75 immediately and `health-monitor.js`
+reports it as a skip, not a failure.
+
+**The walk can cost more than it saves.** Walking a *cold* tree allocates a
+dentry and an inode in the cgroup's slab for every file it visits -
+measured ~1.47 KB/file. A cold tree of ~403k files therefore costs ~581 MB
+of slab, and the first reclaim after a container recreate was observed to
+**raise** the cgroup from 86% to 91%, peaking 8 KB over `memory.max`. A
+*warm* tree costs nothing, so the danger is specific to cold trees.
+
+`evict-page-cache.py` therefore carries a **slab-growth guard**:
+`--max-slab-growth-mb N` (default 96). It samples the cgroup's `slab` from
+`/sys/fs/cgroup/memory.stat` before the walk and every 5,000 files, and
+aborts with an `ABORTED ...` line if slab grew by more than N MB. Aborting
+mid-walk still frees whatever page cache was dropped before the cut. Pass
+`--max-slab-growth-mb 0` to disable the guard.
+
+**A pass that does not reduce the cgroup is a ceiling-pusher.** If the first
+pass leaves the cgroup at or above where it started, `reclaim-memory.sh`
+logs `first pass did not reduce the cgroup; skipping repeat passes` and
+exits instead of running the second eviction pass. Repeating a pass that
+does not help re-walks the same cold tree and allocates the same slab again
+- that repetition is what turned one bad pass into six in 18 minutes.
+
+*(Corrected 2026-12-30: an earlier version of this file said a repeat pass
+"re-faults the pages it just dropped". That was a hypothesis that
+measurement did not support. The mechanism is cold-tree dentry/slab
+allocation, not page-cache re-faulting.)*
 
 **It deliberately does NOT restart the gateway.** A restart is the only way
 to reclaim the anon heap, but restarting mid-run kills the cron jobs that
@@ -191,3 +259,21 @@ const CONFIG = {
   falconeyeApiKey: 'your-key-here'
 };
 ```
+
+## Last verified
+
+2026-12-30 — every cgroup figure in this file was re-read live from
+`/sys/fs/cgroup`: `memory.max` **4294967296**, `memory.current`
+**3877478400** (90.3%), `memory.events` **max 13978 / oom 0 / oom_kill 0 /
+oom_group_kill 0**, `memory.peak` **4294983680** (8 KB over the limit),
+`memory.stat` → `slab 908767432` / `anon 1813868544` / `file 1083854848` /
+`kernel 967122944`. Both native reclaim knobs re-confirmed unusable:
+`/sys/fs/cgroup/memory.reclaim` and `/proc/sys/vm/drop_caches` are both
+`--w-------` and a write attempt returns **`Read-only file system`**; there
+is **no `sudo` binary** in the image. The slab-growth guard
+(`--max-slab-growth-mb`, default 96, sampling every 5,000 files) and the
+"first pass did not reduce the cgroup; skipping repeat passes" rule are
+present in the shipped workspace scripts
+(`skills/health-monitor/evict-page-cache.py` and
+`skills/health-monitor/reclaim-memory.sh`) and were exercised on
+2026-12-30.

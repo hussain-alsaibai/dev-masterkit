@@ -1,6 +1,8 @@
 # Skills pending AgentSkills frontmatter
 
-Generated from the repository state on 2026-11-03; **regenerated 2026-12-07**.
+Generated from the repository state on 2026-11-03; **regenerated 2026-12-07**,
+and **re-derived 2026-12-30** (counts re-checked against the tree; the list
+itself was unchanged).
 
 The enumerated list below was **6 entries short** of the headline count it sat
 under: it listed 42 names under "Already loadable (48)". The six missing ones
