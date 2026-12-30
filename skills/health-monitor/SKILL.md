@@ -186,13 +186,59 @@ the log read **"11.30 GiB evicted"** while the actual cgroup delta was
 the per-pass GiB figure.** See
 `prompts/a-recovery-routine-that-allocates-more-than-it-reclaims.md`.
 
-`reclaim-memory.sh` does four things:
+`reclaim-memory.sh` does five things:
 
 1. `evict-page-cache.py` over the big trees (repo checkouts, toolchains,
    system dirs) - two passes.
 2. Purges regenerable package-manager caches (npm/yarn/pnpm/uv/pip).
 3. Prunes deleted-session archives older than 14 days.
 4. Truncates logs over 20 MiB.
+5. Reclaims the **`/tmp` tmpfs** by unlinking scratch directories.
+
+**`/tmp` is a tmpfs, and tmpfs pages are NOT page cache.** This is the
+step that most reclaim routines skip, and skipping it leaves the cgroup
+high for a reason no amount of `fadvise` will fix.
+
+`/tmp` here is `tmpfs on /tmp type tmpfs (rw,nosuid,nodev,noexec,relatime,size=524288k,inode64)`
+- 512 MiB, charged **directly to the cgroup** as shmem. `POSIX_FADV_DONTNEED`
+on a tmpfs file releases only the clean page-cache entry, not the tmpfs page
+itself: the page *is* the file, with no backing store to drop.
+
+**MEASURED 2026-12-30** on this container's own `/tmp`, over **4
+controlled trials** (write a 96 MiB file, advise, unlink, reading
+`memory.current` before and after each step): the write moved the cgroup by
+**+97.0 MB**; `posix_fadvise(DONTNEED)` gave back **0.7 MB** - i.e.
+nothing; `rm` on the same file gave back **98.9 MB**. **Unlinking is the
+only complete lever on tmpfs.** (A first single-shot run of the day read
+**+219 / -37 / -72**; that sample was polluted by concurrent container
+activity, and the repeated measurement is the one to trust.)
+
+A stale scratch clone in `/tmp` stays charged to the cgroup for as long as
+it sits there, and it costs **no dentry/slab churn** to remove - the pages
+are already resident, so unlinking frees the shmem without walking a cold
+tree. The script's own run logged `tmpfs scratch reclaimed (~18MB)` at
+2026-12-30T17:42:15Z.
+
+**Check the filesystem type before you write a reclaim step:**
+
+```bash
+stat -f -c '%T' /tmp    # -> tmpfs
+df -T /tmp              # -> tmpfs
+```
+
+If it says `tmpfs`, the reclaim lever is `rm`, and no amount of
+`posix_fadvise` will substitute. On a normal disk, `unlink` frees the
+blocks and the page-cache entries go with them; on tmpfs, only `unlink`
+does anything at all. See `prompts/tmpfs-pages-are-not-page-cache.md`.
+
+**The tmpfs step is guarded, and the guard is the point.** A `/tmp` entry is
+only removed when it is a **directory** (never a file a job may still be
+writing), **no process holds it** as cwd or an open fd, **no cron job's
+definition references its path** (the cron definitions live in
+`openclaw.sqlite`, not in a JSON file), and it is not on a protected list
+covering the gateway's own runtime files. The reported figure is a
+**measured cgroup delta**, never a `du` sum - the same rule the rest of
+this routine follows.
 
 **It is guarded by `flock`.** Two health jobs run on the same `*/6` schedule
 (`health-check-6h` and the older `health-monitor-check`) and fire within

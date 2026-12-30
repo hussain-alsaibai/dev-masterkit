@@ -162,14 +162,82 @@ provider:
   errors in cron runs (e.g. `self-evolution-4h-report` failures).
 - See `prompts/cron-stagger-rpm.md` for the full diagnostic prompt.
 
+### The automatic default only covers one shape (verified 2026-12-30)
+
+OpenClaw applies a **default `staggerMs` of 300000 (5 min)** to a job, but
+only when the expression matches a narrow shape. From the installed
+scheduler source (`/app/dist/stagger-C-w7KqZ1.mjs`):
+
+```js
+function hasRecurringWildcardHour(hour) {
+  return hour.startsWith('*') || hour.startsWith('?');
+}
+function resolveDefaultCronStaggerMs(trigger) {
+  const t = trigger.trim().split(/\s+/);
+  return t.length === 5 && t[0] === '0' && hasRecurringWildcardHour(t[1])
+    ? 300000
+    : undefined;
+}
+```
+
+All three must hold: **5 fields**, the **minute field exactly `0`**, and the
+**hour field starting with `*` or `?`**. Verified live against the
+installed module on 2026-12-30:
+
+| Cron expression | Default `staggerMs` |
+|-----------------|---------------------|
+| `0 */6 * * *`   | `300000` — 5 min |
+| `0 21 * * *`    | `undefined` — none |
+| `0 7 * * *`     | `undefined` — none |
+| `0 20 * * *`    | `undefined` — none |
+| `0 10 * * *`    | `undefined` — none |
+| `30 */6 * * *`  | `undefined` — none (minute ≠ `0`) |
+| `*/10 * * * *`  | `undefined` — none (minute ≠ `0`) |
+
+**A fixed hour gets no default stagger.** Pinning a job to `0 21 * * *` to
+"avoid the midnight crowd" does nothing on its own — it fires on the exact
+minute every time, and two jobs pinned to the same fixed hour collide just
+as hard as two jobs pinned to `0 0`. **If the hour is fixed, set `staggerMs`
+explicitly.** Note also that `30 */6 * * *` has a wildcard hour but still
+gets no default, because the minute field is not `0`.
+
+Detector — every enabled job running with no jitter at all:
+
+```bash
+openclaw cron list --json | python3 -c "
+import json,sys
+jobs = json.load(sys.stdin)
+jobs = jobs.get('jobs', jobs)
+for j in jobs:
+    if not j.get('enabled'): continue
+    sched = j.get('schedule') or {}
+    expr = sched.get('expr') or sched.get('cron') or ''
+    p = expr.split()
+    wild = len(p) > 1 and (p[1].startswith('*') or p[1].startswith('?'))
+    if len(p) == 5 and not (wild and p[0] == '0'):
+        if not (sched.get('staggerMs') or j.get('staggerMs')):
+            print('NO STAGGER:', j.get('name'), expr)
+"
+```
+
+Live fleet state on 2026-12-30: **34 enabled jobs**, **21 carrying an
+explicit `staggerMs: 300000`**, of which only **3** are on an expression the
+scheduler would have auto-staggered — the other **18** were set by hand.
+**10** enabled cron jobs run with **no jitter at all**, and most of them are
+fixed-hour jobs (`0 23 * * *`, `0 3 * * *`, `0 16 * * *`, `0 19 * * *`,
+`0 9 * * 0`) or non-zero-minute ones (`17 */6 * * *`, `30 7 * * *`,
+`15 7 * * *`, `*/10 * * * *`, `1 0 * * *`). See
+`prompts/a-fixed-hour-gets-no-default-cron-stagger.md`.
+
 ## Webhook Server Checklist (added 2026-07-02)
 
 When a cron announcement targets a webhook (FalconEye, Slack, etc.), the receiving
 endpoint should:
 
 - **Short-circuit `HEAD` and empty-body `POST` to `204 No Content`** before any
-  JSON parse runs. Health probes and keepalive pings will otherwise fill the log
-  with `Unexpected end of JSON input` errors that distract from real failures.
+  JSON parse runs. Health probes and keepalive pings will otherwise put
+  `Unexpected end of JSON input` errors in the log that distract from real
+  failures.
 - **Limit body size** with `Content-Length` reading + `request.body.read(max_bytes)`.
 - **Return within 10 seconds** — long-running handlers belong in a worker, not the
   webhook thread.
