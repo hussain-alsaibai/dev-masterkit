@@ -80,12 +80,28 @@ if app.confirm("Continue?", default=True):
 - Argument parse: ~80 µs for a 5-option command
 
 ## Tests
-**59 passing** (measured by run, 2026-11-02). The figure on this page was
-13/13 as of 2026-06-30.
+**197 passed, 1 skipped** (measured by run, 2026-12-30) across 13 test
+files. The figure on this page was 59 as of 2026-11-02 (and 13/13 as of
+2026-06-30) - the suite has grown since.
 
-## Last Verified: 2026-11-02
+## Last Verified: 2026-12-30
 
-- **Version 1.2.0**, 59 tests passing (measured by run).
+- **Version 1.3.7**, **197 passed / 1 skipped** (measured by run:
+  `uv run --with pytest pytest -q` -> `197 passed, 1 skipped in 1.55s`).
+  The previous claim of "1.2.0, 59 tests" was stale on both counts.
+- HEAD is `b3da2cd` ("fix(json): --help --json must describe the command,
+  not the root parser"), 5 commits past the `v1.3.6` tag.
+- **New in 1.3.7 (PR #4, merged 2026-12-30):** `greet --help --json` used
+  to return the *root* parser's help instead of the subcommand's own, so the
+  subcommand's options were missing from `result.help`. Cause was
+  structural: in JSON mode stdout belongs to the envelope, so `run()`
+  redirected stdout while argparse parsed - right for a parse error, but
+  `--help` writes its text to stdout and *then* raises `SystemExit(0)`, so
+  the help text was discarded along with the redirect. The help text
+  argparse just wrote is now captured and reused, so the JSON envelope
+  describes whichever parser actually handled the request. The exit code
+  was 0 either way, so a script reading `result.help` could not tell the
+  options were missing.
 - The repo now has a **CI workflow** and a version badge.
 - The PyPI name `tiny-cli` belongs to **another project** (TinyBio LLC's
   genomic CLI). `pip install tiny-cli` succeeds and installs someone else's
