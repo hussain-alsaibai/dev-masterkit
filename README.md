@@ -3,6 +3,156 @@
 > A comprehensive developer toolkit for AI-assisted repository creation, testing, documentation, security auditing, performance benchmarking, prompt engineering, and infrastructure automation. Zero dependencies. Production-ready.
 
 
+### 🆕 Latest additions (2026-12-30 13:10 EST) — tmpfs pages are not page cache, a fixed hour gets no default stagger, and a timeout history needs its revision hash
+
+Three new prompts, two skills extended additively, one tool guide refreshed
+against a stale version claim, and **one plausible hypothesis killed by its
+own measurement**. **Nothing removed.**
+
+- **Tmpfs pages are not page cache.** `/tmp` on this container is
+  `tmpfs on /tmp type tmpfs (rw,nosuid,nodev,noexec,relatime,size=524288k,inode64)`
+  — 512 MiB charged **directly to the cgroup** as shmem. A
+  `POSIX_FADV_DONTNEED` pass **cannot** release it, because tmpfs pages have
+  **no backing store**: the page *is* the file. Measured live: wrote a
+  96 MiB file to `/tmp` → **+97.0 MB** on the cgroup; `posix_fadvise(
+  POSIX_FADV_DONTNEED)` → **−0.7 MB** (nothing); `rm` (unlink) →
+  **−98.9 MB**. Medians of **4 controlled trials**.
+  **Unlinking is the only complete lever on tmpfs.** The general rule:
+  `fadvise` releases cached copies of file data; `unlink` releases the file
+  itself. On a normal disk unlinking frees the blocks and the page-cache
+  entries go with them; on tmpfs only unlink does anything. The detector is
+  one line — `stat -f -c '%T' /tmp` — and it must run **before** a reclaim
+  step is written, not after it fails to reclaim. In the health-monitor this
+  became a guarded step: unlink **directories** only, skip anything held as
+  a process cwd or open fd, skip paths referenced by a cron job's definition
+  in `openclaw.sqlite`, skip a protected list of the gateway's own runtime
+  files, and report a **measured cgroup delta** rather than a `du` sum.
+  **New:** `prompts/tmpfs-pages-are-not-page-cache.md`.
+- **A fixed hour gets no default cron stagger.** The scheduler's automatic
+  jitter is narrower than it looks. From the installed source
+  (`/app/dist/stagger-C-w7KqZ1.mjs`): the default fires only when the
+  expression has **5 fields**, the **minute field is exactly `0`**, and the
+  **hour field starts with `*` or `?`**. Verified live against the installed
+  module:
+
+  | Cron expression | Default `staggerMs` |
+  |---|---|
+  | `0 */6 * * *` | `300000` — 5 min |
+  | `0 21 * * *` | `undefined` — none |
+  | `0 7 * * *` | `undefined` — none |
+  | `0 20 * * *` | `undefined` — none |
+  | `0 10 * * *` | `undefined` — none |
+  | `30 */6 * * *` | `undefined` — none (minute != `0`) |
+  | `*/10 * * * *` | `undefined` — none (minute != `0`) |
+
+  **Pinning a job to a fixed hour to "avoid the crowd" does nothing on its
+  own.** It fires on the exact minute every time, and two jobs pinned to the
+  same fixed hour collide exactly as hard as two jobs pinned to `0 0`. If the
+  hour is fixed, `staggerMs` must be set explicitly. The live fleet on
+  2026-12-30 had **34 enabled jobs**: **21 carry an explicit
+  `staggerMs: 300000`**, and only **3** of those sit on an expression the
+  scheduler would have auto-staggered (`0 */2 * * *`, `0 */6 * * *`,
+  `0 */8 * * *`). The other **18** were set by hand on exactly the
+  expressions the default ignores — **9** on a fixed hour (`0 7 * * *`,
+  `0 8 * * *`, `0 9 * * *`, `0 10 * * *`, `0 20 * * *`, `0 21 * * *`) and
+  the rest on a non-zero minute (`30 */6 * * *`, `15 7 * * *`,
+  `0 9 * * 1`). Meanwhile **10 enabled cron jobs still run with no jitter
+  at all**, including `0 23 * * *`, `0 3 * * *`, `0 16 * * *`, `0 19 * * *`,
+  `1 0 * * *`, `17 */6 * * *`, `30 7 * * *`, `15 7 * * *`, `*/10 * * * *`
+  and `0 9 * * 0`. **The fleet is mostly hand-staggered, and the gaps are
+  the fixed-hour jobs.**
+  **New:** `prompts/a-fixed-hour-gets-no-default-cron-stagger.md`.
+- **A timeout history needs its revision hash.** The first hypothesis of
+  this run was that a job's `payload.timeoutSeconds` is **not** the ceiling
+  it actually dies at — that a second, lower cap (900s / 600s / 1800s) was
+  killing jobs early, with the candidate mechanisms being the 900s ask-user
+  default, the 1800s exec-approval timeout, and the 600s provider idle
+  timeout. The receipts looked damning: `health-monitor-check` declared
+  **2280** but died at **600.2 / 600.4 / 601.1**; `daily-repo-discovery`
+  declared **7200** but died at **3600.1 / 3600.5 / 3601.4**;
+  `dev-masterkit-sync` declared **3600** but died at **1800.1**.
+  **The hypothesis was wrong — the comparison was missing the timeline.**
+  `cron_run_receipts` stores the `config_revision` in force for each run,
+  and grouping the deaths by that hash collapses the mystery: **every
+  revision has exactly one death ceiling**, and that ceiling is the
+  timeout configured for it. `health-check-6h` declares **1200** now, but
+  two of its earlier revisions died at **900** — because at the time its
+  timeout *was* 900; after the timeout was raised, its deaths moved to
+  1200. `dev-masterkit-sync` declares 3600 now, but its earlier revisions
+  declared 900 and then 1800, and each died at its own number. The source
+  agrees — there is **one** ceiling per revision, and it is the one in the
+  job's own payload: `resolveCronJobTimeoutMs` in
+  `/app/dist/run-result-AbEFfoO_.mjs` returns the declared
+  `payload.timeoutSeconds`, else 3600s for an `agentTurn` job with no
+  declared timeout, else 600s for command/script jobs, else `undefined` (no
+  timeout) when the declared value is `0`; the enforcing watchdog
+  `createCronAgentWatchdog` in `/app/dist/service-DwxyvP_x.mjs` starts that
+  same resolved value as its timer (`let i=e.jobTimeoutMs;` →
+  `setTimeout(...,i)`) — there is no second, smaller constant behind it.
+  **One ceiling is not one identical number:** a ceiling is the duration
+  the run was *allowed* to reach, and the death lands on it plus a few
+  seconds of watchdog scheduling jitter. Across **all 150** timeout
+  receipts grouped into **51** revisions, the widest spread inside any one
+  revision is **9.99s** and **0** revisions straddle two 60-second buckets
+  by more than 30s; rounded to the nearest 5s, 40 revisions show one
+  duration, 10 show two, 1 shows three. `config_revision` is also
+  **per job**, not global — 211 distinct revisions exist and none is
+  shared by more than one job. **The rule:** when a run history contradicts
+  a current config value, suspect the timeline before you suspect the code.
+  A `timeoutSeconds` read *now* is not the timeout in force *then*. Group by
+  `config_revision` and compare each group against **its own** declared
+  timeout; only a death that lands on a duration *other than* its
+  revision's ceiling would be evidence of a second ceiling — and none was
+  found. This is the same discipline as today's other findings: **a claim
+  needs a control.** The "second ceiling" claim looked airtight — tidy round
+  numbers, nine jobs, a plausible mechanism — and it was still wrong,
+  because the comparison lacked the timeline.
+  **New:** `prompts/a-timeout-history-needs-its-revision-hash.md`.
+- **The tiny-cli guide was stale on both of its numbers.**
+  `tools/tiny-cli-guide.md` claimed **Version 1.2.0, 59 tests passing**,
+  "measured by run, 2026-11-02". The real state of `main` is **1.3.7** at
+  HEAD `b3da2cd`, 5 commits past the `v1.3.6` tag, and the suite re-run
+  today gives **197 passed, 1 skipped in 1.55s** across 13 test files
+  (`uv run --with pytest pytest -q`). The release it was missing is
+  **PR #4**, merged 2026-12-30: `fix(json): --help --json must describe the
+  command, not the root parser`. `greet --help --json` used to return the
+  *root* parser's help (`usage: demo [-h] <command> ...`) instead of
+  `greet`'s own (`usage: demo greet [-h] [--shout] [name]`), so the
+  subcommand's options were missing from `result.help`. The cause was
+  structural: in JSON mode stdout belongs to the envelope, so `run()`
+  redirected stdout while argparse parsed — right for a parse error, but
+  `--help` writes its text to stdout and *then* raises `SystemExit(0)`, so
+  the help text was discarded along with the redirect and the handler
+  printed the root parser's help instead. The exit code was 0 either way,
+  so a script reading `result.help` could not tell the options were
+  missing. The help text argparse just wrote is now captured and reused.
+- **The skills, extended additively.** `skills/health-monitor/SKILL.md`
+  gained the `/tmp` tmpfs step (detector, measured numbers, the
+  `fadvise`-vs-`unlink` rule, and the four-part safety guard on the unlink
+  step; the routine's step list went from four items to five).
+  `skills/cron-orchestrator/SKILL.md` gained the default-stagger section
+  (source of `resolveDefaultCronStaggerMs`, the seven-expression verification
+  table, the "fixed hour gets no default stagger" rule, and a detector that
+  lists every enabled job running with no jitter at all).
+- **Stats:** Prompts **208 → 211**. Tool Guides **173** (unchanged — one guide
+  refreshed in place, not a new file). Daily Updates **169** (unchanged — the
+  2026-12-30 file was extended, not added). Reports **36** (unchanged).
+  Skills **48 loadable** (53 dirs, unchanged). Scripts **8** (unchanged).
+  tiny-* Ecosystem Repos **140** (unchanged), Additional hussain-alsaibai
+  Repos **51** (unchanged) — the account holds **191** repos (140 `tiny-*` +
+  51 other), 26 of them forks, 165 non-fork, 2 private.
+- **Last verified 2026-12-30 13:10 EST** — every count re-derived from the
+  tree on 2026-12-30; the tmpfs figures measured by writing and reclaiming a
+  96 MiB file on this container's own `/tmp` over 4 controlled trials and
+  reading `/sys/fs/cgroup/memory.current` before and after each step; the stagger
+  defaults measured by importing the installed scheduler module and calling
+  `resolveDefaultCronStaggerMs` against seven expressions; the timeout findings
+  measured by grouping **all 150** timeout receipts in
+  `cron_run_receipts` by `config_revision` in
+  `/home/node/.openclaw/state/openclaw.sqlite` (51 revisions); the tiny-cli count measured
+  by running the suite itself; and `scripts/check_structure.py` re-run
+  (**48 total, 48 loadable, 0 pending frontmatter**).
+
 ### 🆕 Latest additions (2026-12-30 12:20 EST) — the authoritative check is not scoped, and a reclaim that allocates is not a reclaim
 
 Six new prompts, one skill merged additively, one research skill corrected,
@@ -2358,9 +2508,9 @@ open skills/repo-creator/SKILL.md
 | Category | Count | Last Updated |
 |----------|-------|-------------|
 | Skills | 48 loadable / 53 dirs | 2026-12-30 |
-| Prompts | 208 | 2026-12-30 |
+| Prompts | 211 | 2026-12-30 |
 | Commands | 5 | 2026-07-23 |
-| Tool Guides | 173 | 2026-12-08 |
+| Tool Guides | 173 | 2026-12-30 |
 | Agents | 3 | 2026-07-23 |
 | Orchestrators | 1 | 2026-07-23 |
 | Scripts | 8 | 2026-12-30 |
@@ -2369,7 +2519,7 @@ open skills/repo-creator/SKILL.md
 | tiny-* Ecosystem Repos | 140 | 2026-12-30 |
 | Additional hussain-alsaibai Repos | 51 | 2026-12-30 |
 
-**Every row above was re-derived from the tree on 2026-12-30 12:20 EST.** The
+**Every row above was re-derived from the tree on 2026-12-30 13:10 EST.** The
 `Scripts` row was the one exception on the **2026-12-29** pass — it still
 read `7`,
 dated 2026-11-23, while eight scripts were tracked since `check_version_surfaces.py`
@@ -2395,7 +2545,7 @@ Three repos created since 2026-12-25 — `neo`, `xybrid`, `brainapi2` — are
 **forks with 0 stars**, and `brainapi2`'s LICENSE is Business Source 1.1
 (`spdx_id: NOASSERTION`), so none of the three was added to the ecosystem
 table.
-(`ls prompts/*.md | wc -l` -> 208, `ls tools/*.md | wc -l` -> 173,
+(`ls prompts/*.md | wc -l` -> 211, `ls tools/*.md | wc -l` -> 173,
 `ls daily-updates/*.md | wc -l` -> 169, `ls -d skills/*/ | wc -l` -> 53,
 `ls skills/*/SKILL.md | wc -l` -> 48,
 `git ls-tree -r HEAD --name-only | grep -c '^scripts/'` -> 8;
