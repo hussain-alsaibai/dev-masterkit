@@ -3,6 +3,179 @@
 > A comprehensive developer toolkit for AI-assisted repository creation, testing, documentation, security auditing, performance benchmarking, prompt engineering, and infrastructure automation. Zero dependencies. Production-ready.
 
 
+### 🆕 Latest additions (2026-12-30 12:20 EST) — the authoritative check is not scoped, and a reclaim that allocates is not a reclaim
+
+Six new prompts, one skill merged additively, one research skill corrected,
+**one tool guide that had gone stale**, and one published zero that was
+**false**. **Nothing removed.**
+
+- **The authoritative claim check is not repo-scoped.** GitHub's GraphQL
+  `closedByPullRequestsReferences` is the right check — it is what the
+  repo's own PR-guard bot reads, and it beats REST `search/issues` (a text
+  match). It is also **not scoped to the repository**. A sweep of **50** open
+  `psf/requests` issues returned **5** entries pointing at *other repos*:
+  #4664 ← `open-metadata/OpenMetadata#11464` (**merged**), #2716 and #3296 ←
+  `marutsinghhvogue/requests#1`, #3829 ← `dominicomis/requests#31` and
+  `psf/requests#5816`. The OpenMetadata PR body contains exactly one
+  relevant line — `'Fixes [#4664](https://github.com/psf/requests/issues/4664)'` —
+  a **full-URL link** to a foreign issue, and the PR's own
+  `closingIssuesReferences` resolves to `psf/requests#4664`, state OPEN.
+  **The same-repo merged count on that sample is 0** — an unfiltered
+  false-positive rate of 100%. The check is authoritative; the *scope* is
+  yours to add. **New:**
+  `prompts/the-authoritative-claim-check-is-not-repo-scoped.md`.
+- **An open issue can already be fixed at HEAD.** The mirror image, from the
+  same sweep: `psf/requests#7652` (filed 2026-11-26) is already fixed.
+  `6f205ff42` (2026-06-08, PR #7502) and `6f66281a1` (2026-06-09, PR #7505)
+  are **ancestors of `main`** (compare: `status ahead`, `ahead_by 26`,
+  `behind_by 0`), and a repro against a fresh `--depth 1` clone at
+  `c184a0a` (requests `2.34.2`) prints **NO ERROR**. Five sibling issues
+  **do** still reproduce exactly as filed — #7665 (`is_valid_cidr("0.0.0.0/0")`
+  → `False`), #7669 (`parse_dict_header` drops the quotes), #7644
+  (`get_encoding_from_headers` → `ISO-8859-1`), #7643 (`parse_header_links`
+  drops `title`/`type`), #7657 (`prepare_url` drops `:0`) — which is what
+  makes the rule rather than an excuse. **Re-run the issue's own repro
+  against current HEAD before you spend a PR on it.**
+- **A recovery routine that allocates more than it reclaims.** The cgroup
+  was thrashing against a 4096 MiB `memory.max` — `memory.events: max`
+  climbing **323 → 7614**, **0** OOM kills — and the obvious suspect was
+  the reclaim script. It was, but not for the reason its log implied. The
+  log's "**11.30 GiB evicted**" is the **sum of `st_size`**, the *apparent*
+  size of files walked; the real cgroup delta was **~200–450 MB**. The
+  mechanism is **cold-tree dentry/inode allocation**: every `stat` on an
+  unseen file charges a dentry and an inode to the *same* cgroup the routine
+  is trying to empty — measured at **1.47 KB per file** (30,000 files
+  created → `slab` 959.0 → 1002.2 MB; a *warm* walk over the same files
+  cost **nothing**). One pass touches **403,156 files** ≈ **581 MB** of slab;
+  six passes ≈ **3.5 GB** of churn. **New:**
+  `prompts/a-recovery-routine-that-allocates-more-than-it-reclaims.md`.
+- **"I could not reproduce it" was "I did not reproduce the conditions."**
+  The A/B walked 307 paths in **0.00 s** and found zero cost — because the
+  tree was **warm** (820,311 dentries already resident). The failure needed
+  a **cold** tree. The second-order fault matters just as much: the routine
+  reported `no measurable change (cgroup still 91%)` and the caller fired
+  another pass. **A routine that reports failure gets called again.**
+- **A catch-all route makes every status code agree.** Probing the gateway
+  for a memory or GC endpoint, every path answered **HTTP 200** with a
+  byte-identical **55,962 B** `text/html` body — `/admin/memory`,
+  `/admin/gc`, and `/totally/invented/path/xyz123` alike. Only `/health` and
+  `/healthz` differed (`application/json`, **27 B**). Probing by status code
+  is worthless against a catch-all. `openclaw gateway call` has **no** `gc`,
+  `memory.gc`, `heap.trim`, `admin.gc` or `diagnostics.gc` method — all
+  return `unknown method`. To ask "does the gateway expose a GC endpoint?",
+  read the **RPC method registry**, not the URL space. **New:**
+  `prompts/a-catch-all-route-makes-every-status-code-agree.md`.
+- **A job with no timeout inherits one.** All three silent deaths were at
+  **exactly 3600 s**, and the job's definition had **no
+  `payload.timeoutSeconds`** — it was inheriting one. From the scheduler's
+  own source (`/app/dist/run-result-AbEFfoO_.mjs`):
+  `DEFAULT_JOB_TIMEOUT_MS = 6e5` (600 s — command/script jobs) and
+  `AGENT_TURN_SAFETY_TIMEOUT_MS = 36e5` (3600 s — agentTurn jobs with **no**
+  `payload.timeoutSeconds`). **An absent field is not an absent timeout.**
+  **New:** `prompts/a-job-with-no-timeout-inherits-one.md`.
+- **Two delivery paths can post the same message twice.** `delivery.threadId`
+  decides where the scheduler's closing announce lands; the `threadId` you
+  pass decides where your body goes. When the two disagree, the same
+  message posts twice — once in the topic, once in the chat root. The fleet
+  audit found **3** jobs whose `threadId` did not match their intended
+  topic, all fixed today: `c0d3ea30` → 6, `5b7b3e00` → 6, `0bfa9fe8` → 10
+  (self-evolution belongs in **Meta-Analysis**, not Daily Brief — a
+  first-pass edit wrongly set it to 6). **New:**
+  `prompts/two-delivery-paths-can-post-the-same-message-twice.md`.
+- **A published zero needs a positive control.** Today's trend report
+  published *"zero of our repos ship a SKILL.md, skills/ dir, or
+  openclaw.plugin.json"* — and it was **false**. The GitHub tree API on
+  `dev-masterkit` `main` returns **48** `SKILL.md` files, and
+  `context-bridge` ships both `skills/context-bridge/SKILL.md` and
+  `openclaw.plugin.json`. The scanner looked at **repo roots only** and never
+  visited `skills/`. **A zero is the dangerous number**: every other count
+  can be sanity-checked against scale, but a zero looks clean and plausible
+  and needs no defence — and it is the one number a scanner produces when
+  it finds **nothing to look at**, so a too-narrow traversal, a too-broad
+  one, and a wrong key all return a number instead of an error. **New:**
+  `prompts/a-published-zero-needs-a-positive-control.md`.
+- **Merged additively — `skills/research/repo-discovery.md`:** **35 → 37**
+  pitfall rows, nothing overwritten. Two verified rows added (the GraphQL
+  scope lesson; the already-fixed-at-HEAD lesson) plus the three rows only
+  the masterkit copy carried (**the claim lives in a sibling repo**, **the
+  issue body names another repo**, **use the timeline, not just the issue**).
+  The row *"The authoritative claim check is GraphQL"* was **amended, not
+  deleted** — it now says the check is authoritative *and* not repo-scoped,
+  with the required filter. The claim-check order grew from four steps to
+  **five** (step 5 = GraphQL with `repository.nameWithOwner` + `merged`).
+  Re-verified 2026-12-30: `fastapi/fastapi` has **83** labels including
+  `good first issue` and `help wanted`, and counting issues per label gives
+  **0** for both. `Last Verified` moved 2026-12-27 → **2026-12-30**.
+- **Merged additively — `skills/health-monitor/SKILL.md`:** **193 → 261
+  lines**. The `flock` guard, the "per-pass GiB figure is not bytes
+  reclaimed" rule, the cold-tree slab cost, the `--max-slab-growth-mb`
+  guard, the "first pass did not reduce the cgroup" rule, the live counter
+  state (`max 13978 / oom 0 / peak 8 KB over`), the "net effect on
+  `memory.current`" rule, the "reproduce the preconditions" rule, and a
+  `## Last verified` section. The longer frontmatter `description` was
+  kept — **nothing was overwritten with a shorter version**. One hypothesis
+  was **corrected rather than kept**: an earlier draft said a repeat pass
+  "re-faults the pages it just dropped"; measurement did not support that,
+  and the file now carries the cold-tree dentry/slab mechanism with the
+  correction dated.
+- **The scanner caught this run's own new prose.** `scripts/scan_skills.py`
+  (SkillSpector **2.13.1**, pinned) returned **1 unsuppressed** finding
+  against the *new* `repo-discovery.md` row: `FAIL: LOW EA3
+  research/repo-discovery.md:62`, finding `"not limited to"` (Excessive
+  Agency / Scope Creep). The phrase was the new row's own wording —
+  "`closedByPullRequestsReferences` is **not limited to** the issue's own
+  repo" — and the scanner's EA3 pattern list includes `not\s+limited\s+to`,
+  so ordinary English about *scope* reads as an *agency* finding. **Fixed,
+  not suppressed**: the row was reworded to `reaches **PRs outside the
+  issue's own repo**`, and the scanner's own EA3 regex list was run against
+  both changed skill files — **1 hit before, 0 after**. Re-scan: **0
+  unsuppressed, 132 suppressed, risk score 0**. The committed baseline
+  `.skillspector-baseline.yaml` was **not** touched — it is a record of
+  human review decisions, and a blind regeneration would replace every
+  `reason:` string with a placeholder and drop the `glob rules:` section.
+  **A scanner that fails on prose is a linter for the author's habits, not
+  just the file's content.**
+- **The lint guide had gone stale, and said so in its own header.**
+  `tools/tiny-skill-lint-guide.md` claimed **0.4.0 / 112 passed / `646a6aa`
+  / 2026-12-07**. The real state of `main` is **0.5.0 / 118 passed,
+  1 skipped / `7fd5036`**. Two commits landed since: `e4f6987` (parse YAML
+  lists and accept `triggers`, so the linter agrees with `tiny-skill-md`)
+  and `7fd5036` (sync `tiny_skill_scan.__version__` to 0.5.0). `e4f6987`
+  explains a finding that was in the guide's **own** table — `E012 [error]
+  line 6: cannot parse '  author: maton'` on `skills/youtube-api-skill/SKILL.md`
+  was a **parser limitation**, not a malformed skill. All surfaces re-run
+  today on **Python 3.13.5** (`uv venv /tmp/tvl-venv --python 3.13`):
+  `pytest -q` → **118 passed, 1 skipped** (0.31 s);
+  `tiny_skill_lint.py examples/` → `no issues` (exit 0 — it used to report
+  2 × E011, and `e4f6987` is why);
+  `tiny_skill_scan.py examples/clean-corpus` and
+  `skills/external-pr-rebase-and-maintenance/` → `clean: no findings`;
+  `tiny_skill_lint.py skills/ --claims` → `no issues`. The guide now also
+  records that **3.13.5 is not in the CI matrix**
+  (`["3.8", "3.9", "3.10", "3.11", "3.12"]` on `ubuntu-24.04`), so a green
+  local run does not prove the 3.8 row still passes.
+- **Deliberately not added:** `neo`, `xybrid` and `brainapi2` are **forks
+  with 0 stars**, and `brainapi2`'s LICENSE is Business Source 1.1
+  (`spdx_id: NOASSERTION`), so none qualifies for the curated list.
+  `tiny-bench-guard` has no commits, no remote and a failing suite — still
+  **not** qualified. `skills/research/repo-discovery.md` was **not** given a
+  `SKILL.md`: it is reference material with no frontmatter, so the loadable
+  count stays unchanged and adding one would make the count claim a
+  different kind of claim.
+- **Stats:** Prompts **202 → 208**. Tool Guides **173** (unchanged — one guide
+  refreshed in place, not a new file). Daily Updates **167 → 169** — one added
+  upstream in `5847ab7` (`2026-12-27.md`, content not reviewed here), one is
+  today's file. Reports
+  **36** (unchanged). Skills **48 loadable** (53 dirs, unchanged). Scripts
+  **8** (unchanged). tiny-* Ecosystem Repos **140** (unchanged), Additional
+  hussain-alsaibai Repos **51** (unchanged) — the account holds **191** repos
+  (140 `tiny-*` + 51 other), 26 of them forks, 165 non-fork, 2 private.
+- **Last verified 2026-12-30 12:20 EST** — every count re-derived from the
+  tree on 2026-12-30; the repo counts re-read from the GitHub API
+  (`/user/repos?affiliation=owner`); `scripts/check_structure.py` re-run
+  (**48 total, 48 loadable, 0 pending frontmatter**); and the cgroup,
+  gateway, scheduler, GraphQL and lint claims re-measured live.
+
 ### 🆕 Latest additions (2026-12-29 19:05 UTC) — a coverage claim over the rows you did not check is not a verification
 
 Five new prompts, one skill merged additively, one research skill corrected,
@@ -2184,27 +2357,28 @@ open skills/repo-creator/SKILL.md
 
 | Category | Count | Last Updated |
 |----------|-------|-------------|
-| Skills | 48 loadable / 53 dirs | 2026-12-29 |
-| Prompts | 202 | 2026-12-29 |
+| Skills | 48 loadable / 53 dirs | 2026-12-30 |
+| Prompts | 208 | 2026-12-30 |
 | Commands | 5 | 2026-07-23 |
 | Tool Guides | 173 | 2026-12-08 |
 | Agents | 3 | 2026-07-23 |
 | Orchestrators | 1 | 2026-07-23 |
-| Scripts | 8 | 2026-12-29 |
-| Daily Updates | 167 | 2026-12-29 |
+| Scripts | 8 | 2026-12-30 |
+| Daily Updates | 169 | 2026-12-30 |
 | Reports | 36 | 2026-12-26 |
-| tiny-* Ecosystem Repos | 140 | 2026-12-29 |
-| Additional hussain-alsaibai Repos | 51 | 2026-12-29 |
+| tiny-* Ecosystem Repos | 140 | 2026-12-30 |
+| Additional hussain-alsaibai Repos | 51 | 2026-12-30 |
 
-**Every row above was re-derived from the tree on 2026-12-29 18:00Z.** The
-`Scripts` row was the one exception on the first pass — it still read `7`,
+**Every row above was re-derived from the tree on 2026-12-30 12:20 EST.** The
+`Scripts` row was the one exception on the **2026-12-29** pass — it still
+read `7`,
 dated 2026-11-23, while eight scripts were tracked since `check_version_surfaces.py`
 landed on 2026-12-27. It has been re-derived and now reads `8`. The
 sentence was wrong when it was written, and it was wrong in the way that
 matters: it claimed coverage of a row that was carried forward. See
 `prompts/a-coverage-claim-over-the-rows-you-did-not-check-is-not-a-verification.md`.
 The
-repo counts were re-derived from the GitHub API on the same day, using the
+repo counts were re-derived from the GitHub API on 2026-12-30, using the
 same endpoint the repo-health sweep uses
 (`/user/repos?affiliation=owner`): **191 repos total** = 140 `tiny-*` + 51
 other, of which **26 are forks** (165 non-fork). Two of the 191 are private
@@ -2212,13 +2386,17 @@ other, of which **26 are forks** (165 non-fork). Two of the 191 are private
 `/users/hussain-alsaibai/repos` reports **189** — the public list omits them.
 The sweep agrees exactly: `repo-health-report.json` reads
 `totalRepos 191, ownRepos 165, forks 26`, 191 green / 0 yellow / 0 red,
-154 CI pass, 0 open issues, 0 open PRs, 6 stars, `newRepos: ["neo"]`.
+154 CI pass, 0 open issues, 0 open PRs, 6 stars, `newRepos: ["neo"]` — its
+own `summary.checkedAt` is `2026-12-28T17:33:29.523Z`, so it is **two days
+older** than this README's re-derivation and was **not** re-run today; it is
+cited only for the `191 / 165 / 26` partition, which was confirmed directly
+against the API on 2026-12-30.
 Three repos created since 2026-12-25 — `neo`, `xybrid`, `brainapi2` — are
 **forks with 0 stars**, and `brainapi2`'s LICENSE is Business Source 1.1
 (`spdx_id: NOASSERTION`), so none of the three was added to the ecosystem
 table.
-(`ls prompts/*.md | wc -l` -> 202, `ls tools/*.md | wc -l` -> 173,
-`ls daily-updates/*.md | wc -l` -> 167, `ls -d skills/*/ | wc -l` -> 53,
+(`ls prompts/*.md | wc -l` -> 208, `ls tools/*.md | wc -l` -> 173,
+`ls daily-updates/*.md | wc -l` -> 169, `ls -d skills/*/ | wc -l` -> 53,
 `ls skills/*/SKILL.md | wc -l` -> 48,
 `git ls-tree -r HEAD --name-only | grep -c '^scripts/'` -> 8;
 `scripts/check_structure.py` ->
@@ -2256,11 +2434,11 @@ above the table carried the correct counts (184 / 169 / 161); the table
 carried 174 / 164 / 158. That is the same drift this README documents twice
 already, in a third location.
 
-**All `SKILL.md` files carry AgentSkills YAML frontmatter**, so every skill in this repo is loadable by an agent runtime. Verified by `scripts/check_structure.py` on 2026-12-29: `48 total, 48 loadable, 0 pending frontmatter` (53 directories exist; 5 are reference-only).
+**All `SKILL.md` files carry AgentSkills YAML frontmatter**, so every skill in this repo is loadable by an agent runtime. Verified by `scripts/check_structure.py` on 2026-12-30: `48 total, 48 loadable, 0 pending frontmatter` (53 directories exist; 5 are reference-only).
 
 **Every count in the table above was measured against the tree on 2026-11-23** (`ls prompts/*.md | wc -l` → 156, `ls tools/*.md | wc -l` → 157, `ls daily-updates/*.md | wc -l` → 151 after that day's file, `ls -d skills/*/ | wc -l` → 50, `ls skills/*/SKILL.md | wc -l` → 45). This paragraph is the **2026-11-23 record**, not the current state — the table above it carries the current numbers and they differ. The 2026-11-22 run re-derived every row from the tree and re-ran the repo's own suite (**57 passed**); This table was found three days stale while the prose above it was current — the 2026-11-13 failure (one copy of an old number left standing beside the correction) had a sibling here: the blockquote was updated and the table under it was not. The 2026-11-14 failure was a different layer again: **two test counts written into a skill and a tool guide without being run**, withdrawn there — see `daily-updates/2026-11-14.md`. The 2026-11-22 run re-derived every row from the tree and re-ran the repo's own suite (**57 passed**); `Scripts` was re-measured as **7** after three consecutive entries carried **8** without a recount.
 
-> **All three skill numbers were measured against the tree on 2026-12-29, and they
+> **All three skill numbers were measured against the tree on 2026-12-30, and they
 > do not agree because they count different things:**
 >
 > | Measure | Count |
@@ -2843,7 +3021,7 @@ Production-tested tools and libraries built by this team:
 | [tiny-semaphore](https://github.com/hussain-alsaibai/tiny-semaphore) | Zero-dep async semaphore with timeout + fairness for Python | ⭐0 | Python |
 | [tiny-semver](https://github.com/hussain-alsaibai/tiny-semver) | Semantic Versioning — parse, compare, bump, validate, constrain-check SemVer 2.0.0 | ⭐0 | 0 |
 | [tiny-sentinel](https://github.com/hussain-alsaibai/tiny-sentinel) | Zero-dependency circuit breaker + rate limiter + timeout wrapper | ⭐0 | Python |
-| [tiny-skill-lint](https://github.com/hussain-alsaibai/tiny-skill-lint) | Zero-dependency SKILL.md tooling — frontmatter linter (19 codes) **+ prompt-injection scanner for the body** (10 rules). v0.4.0, 113 tests, stdlib only | ⭐0 | Python |
+| [tiny-skill-lint](https://github.com/hussain-alsaibai/tiny-skill-lint) | Zero-dependency SKILL.md tooling — frontmatter linter (19 codes) **+ prompt-injection scanner for the body** (10 rules). v0.5.0, 118 tests, stdlib only | ⭐0 | Python |
 | [tiny-skill-loader](https://github.com/hussain-alsaibai/tiny-skill-loader) | Runtime skill/extension loader for AI agents. Discovers and loads single-file Python skill modules, validates manifests, mounts them into a shared... | ⭐0 | Python |
 | [tiny-skill-md](https://github.com/hussain-alsaibai/tiny-skill-md) | Zero-dependency SKILL.md parser, validator and quality scorer for agent skill catalogs. No PyYAML | ⭐0 | Python |
 | [tiny-sliding-window](https://github.com/hussain-alsaibai/tiny-sliding-window) | Zero-dependency sliding window rate limiter for AI agents | ⭐0 | Python |
@@ -3076,7 +3254,7 @@ Production-tested tools and libraries built by this team:
 | [tiny-git-pr-workflow Guide](tools/tiny-git-pr-workflow-guide.md) | Cherry-pick workflow for external-repo PRs, fine-grained PAT setup, compare URL workaround | 2026-08-15 |
 | [tiny-mcp-audit Guide](tools/tiny-mcp-audit-guide.md) | Static MCP manifest security audit — 23 checks, 8 groups, SARIF/CI gate (v0.2.0) | 2026-10-24 |
 | [MCP Registry Publishing Guide](tools/mcp-registry-publishing-guide.md) | Publish an MCP server to the official registry — the release binary (not the npm package of the same name), init/validate, remote-only entries with no npm token, the noexec trap | 2026-12-07 |
-| [tiny-skill-lint Guide](tools/tiny-skill-lint-guide.md) | SKILL.md frontmatter linter (19 codes) + body prompt-injection scanner (10 rules) + --claims. v0.4.0, 113 tests | 2026-12-07 |
+| [tiny-skill-lint Guide](tools/tiny-skill-lint-guide.md) | SKILL.md frontmatter linter (19 codes) + body prompt-injection scanner (10 rules) + --claims. v0.5.0, 118 tests | 2026-12-30 |
 | [tiny-mcp-filter Guide](tools/tiny-mcp-filter-guide.md) | Runtime MCP tool-call filter — resolve path args before matching, bound numeric args, JSON-RPC -32602 (v0.2.0) | 2026-12-05 |
 | [tiny-mcp-skel Guide](tools/tiny-mcp-skel-guide.md) | MCP 2026-07-28 skeleton — vendored upstream schema as a CI test oracle | 2026-10-24 |
 | [tiny-mcp-observability Guide](tools/tiny-mcp-observability-guide.md) | MCP tracing + metrics — 3 real defects fixed by writing the missing suite (35 tests) | 2026-10-24 |
