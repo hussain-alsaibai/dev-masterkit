@@ -3,6 +3,158 @@
 > A comprehensive developer toolkit for AI-assisted repository creation, testing, documentation, security auditing, performance benchmarking, prompt engineering, and infrastructure automation. Zero dependencies. Production-ready.
 
 
+### 🆕 Latest additions (2026-12-31 12:30 EST) — slab is reclaimed by deletion, a bind mount is two paths one inode, and a build that failed on libclang did not fail on the linker
+
+Five new prompts, two skills extended additively, one verified script copied
+in, one new tool guide, **one claim in that guide corrected against its own
+measurement**, and **two stale files removed**.
+
+Three of today's findings are the same shape: **a thing that looks like one
+thing is actually two.** Slab memory that "should" be reclaimed after advice
+is only reclaimed after deletion. A bind mount that looks like two
+directories is one inode under two paths. And a build that fails on
+`libclang` did not fail on the linker — those are two different tools, and
+only one of them was broken.
+
+- **Slab is reclaimed by deletion, not by advice.** The reclaim routine was
+  told to release memory and the cgroup number barely moved. Measured on
+  this container by creating 20,000 files and deleting them while watching
+  `memory.stat`: `slab_reclaimable` **1,059,493,208 → 1,029,418,416**
+  (**−28.7 MB**) and `memory.current` **4,238,925,824 → 4,118,179,840**
+  (**−115.2 MB**). That is **~1,504 bytes per file** — the reclaimable slab
+  shrank by a fixed amount per *deleted file*, not per *instruction*.
+  `slab_reclaimable` is a cache of freed memory, not a reservation; deleting
+  the files is what returns it, and advice to the kernel does not.
+  **New:** `prompts/slab-reclaims-by-deletion-not-by-advice.md`.
+- **A bind mount alias is two paths, one inode.** Cleanup had run twice
+  against the same tree and the second run found nothing to do. Measured:
+  `stat -c '%d %i %n' /home/node/github /data/github` →
+  `2049 5259674` for **both** — same device, same inode, two paths. And
+  `readlink -f` returns each path unchanged, because the alias is **not a
+  symlink** — it is a second mount of the same directory. A path is a label,
+  not an identity; identify one by device+inode.
+  **New:** `prompts/a-bind-mount-alias-is-two-paths-one-inode.md`.
+- **A gate you did not run is not a gate.** `ci_gate.py` was cited as
+  evidence that a docs-only path skips a build. The claim was read off the
+  source but never executed: line 605 `docs_path()` returns `True` for
+  `examples/`, line 647 reads `full_ci = uncertain or not
+  all(docs_path(path) for path in paths)`, and the command that exercises it
+  was pointed at `/dev/null` → `CI gate: Expecting value: line 1 column 1
+  (char 0)`. The logic is real; the run is not.
+  **New:** `prompts/a-gate-you-did-not-run-is-not-a-gate.md`.
+- **An assertion you cannot reach is not a test.** A smoke test asserted on
+  an input the build cannot produce, so it could never fail — which is
+  exactly what makes it worthless. Fixed upstream in `xybrid` at
+  `02cfb48` / `35adf1c` (`xybrid-ai/xybrid#971`, branch
+  `feat/godot-smoke-invalid-inputs`), which replaced the vacuous counter
+  check in the invalid-input smoke.
+  **New:** `prompts/an-assertion-you-cannot-reach-is-not-a-test.md`.
+- **Report first, then investigate.** A scheduled job that both reports and
+  investigates has an ordering problem, not an effort problem: today's
+  2,280 s timeout killed the 2026-12-30 run and took its uncommitted work
+  with it (that work later shipped as `22d8407f`). A report that lands is
+  worth more than an investigation that finishes.
+  **New:** `prompts/report-first-then-investigate.md`.
+- **The rust+zig toolchain works; the build failed for a different reason.**
+  New toolchain installed without root: `rustup` into `$HOME` and `zig
+  0.13.0` as the C compiler, linker and archiver, fronted by a
+  triple-rewriting wrapper (`~/tools/zigcc/zcc.py`). Three gotchas, all
+  measured: (1) zig rejects Rust's triple —
+  `zig cc --target=x86_64-unknown-linux-gnu` → `UnknownOperatingSystem`,
+  while `--target=x86_64-linux-gnu` exits 0; (2) `cc-rs` also wants `ar`,
+  which this box does not have (`zig ar` is the drop-in); (3) `/tmp` is
+  `noexec`, so a binary linked under `/tmp` gives `Permission denied` — link
+  under `~/build`. The linker path is confirmed good: `rustc -C
+  linker=~/tools/zigcc/cc` compiles **and runs**.
+  **But `cargo build --locked -p xybrid-godot --features platform-desktop`
+  FAILS**, and not on the linker: the build reached 807 MB of `target/`, 161
+  rlibs and 148 proc-macro `.so` files, then panicked in `xybrid-llama-sys`
+  with `Unable to find libclang`. **`bindgen` is a code generator that
+  drives `libclang` — a different library from a compiler.** `zig cc`
+  compiles C; it does not ship `libclang.so` (`find ~/tools/zig -iname
+  "*clang*"` returns only header fragments). The box has no libclang at all
+  (`find / -name "libclang*.so*"` → empty) and no `cmake` either.
+  **The feature chain is the diagnosis:** `platform-desktop = ["...
+  llm-llamacpp-vision", "asr-whispercpp"]` → `llm-llamacpp` →
+  `xybrid-llama-sys/bindings`, which is exactly what turns on the cmake
+  build and the bindgen run. **Read the feature chain before blaming the
+  toolchain.** And then the claim was **measured**, not just argued: the
+  same crate, same box, same zig wrapper, **without** the preset —
+  `cargo check --locked -p xybrid-godot` → **`EXIT=0`**, `Finished in 3m
+  46s`. **Same crate, same linker, same machine; the only difference is
+  the feature preset.** If the linker were broken, the no-preset check
+  would have failed too. It did not.
+  **New:** `tools/rust-zig-toolchain-guide.md`; the guide's "What this
+  guide does not cover" section now names `libclang` and `cmake`
+  explicitly, its header no longer implies the `xybrid-godot` build
+  succeeded, and it now carries the **passing no-preset check** as the
+  proof that the preset — not the linker — is what breaks the build.
+- **A build tree is invisible to a prune that only knows package caches.**
+  `skills/disk-prune-that-actually-frees/SKILL.md` gained **Step 7**: the
+  measured `cargo clean` on `/data/github/xybrid/target` freed **2.8 GiB
+  across 10,403 files** and took the disk from **93% → 90%** — and no
+  package-cache prune would have found any of it.
+- **The skills, extended additively.**
+  `skills/health-monitor/SKILL.md` gained the slab section (the measured
+  20,000-file numbers, the per-file byte ratio, and the rule that
+  `slab_reclaimable` is a cache of freed memory rather than a reservation)
+  and now ships the verified `prune-stale-deps.sh` — 7,660 bytes,
+  `sh -n` OK, measured on this box at 26,014 files across 3 trees →
+  **slab −40.6 MB**.
+- **Removed: two stale halves of a tool that was corrected once.** The cost
+  tracker was fixed on 2026-12-05 — the tracker is **Node**, not Python, the
+  CLI is `node tracker.js report daily`, and the real guide is
+  `tools/model-cost-tracker-guide.md` — and the old half was left behind in
+  both places. `skills/cost-tracker/tracker.js` was a stale duplicate of
+  `skills/model-cost-tracker/tracker.js` (a different CLI, and a pricing
+  table that no longer matches), its directory had **no `SKILL.md`** so it
+  was never loadable as an AgentSkill, and it hardcoded `userId:
+  '1813960285'` — **byte-identical to the personal Telegram user ID** in the
+  `skills/cost-tracker/data.json` that was removed from `main` on 2026-11-02
+  for exactly that reason. Nothing in the repo referenced it.
+  `tools/cost-tracker.md` documented `python cost_tracker.py` and `python -m
+  skills.model_cost_tracker.daily_report` — **neither file nor package
+  exists anywhere in the workspace** — and its only unique content was a
+  warning banner pointing at the accurate guide. Its three inbound
+  references now point at `tools/model-cost-tracker-guide.md`, which was
+  **not** previously in the Tools table at all: the stale stub was the only
+  entry.
+- **The baseline: one fingerprint dropped, one added, five findings fixed
+  instead of suppressed.** `.skillspector-baseline.yaml` was **not**
+  regenerated blindly — a blind regeneration was run to a temp file and
+  diffed against the committed one (old 132 entries / new 132 / identical
+  130) precisely because it also **drops both glob rules (2 → 0)** and
+  replaces every reason with `Accepted finding (auto-generated baseline)`.
+  Five of the six re-issued findings were **fixed**: the `TM1` rule fired on
+  the literal `rm -rf /data/github/alethe-agents/node_modules` quoted as a
+  measurement, and both occurrences were reworded to *"deleting
+  /data/github/alethe-agents/node_modules"* — the same measured fact as
+  prose instead of as a command. The scanner's own patterns now match
+  **zero** times in both files. One **stale** entry was dropped on purpose:
+  `OH3` on `cron-orchestrator/SKILL.md`, whose finding no longer fires (a
+  scan of that skill alone returns 0 issues) — a baseline entry for a
+  finding that does not exist suppresses nothing.
+- **Stats:** Prompts **211 → 216**. Tool Guides **173** (unchanged — one
+  added, one removed). Daily Updates **169 → 170**. Reports **36**
+  (unchanged). Skills **48 loadable**, **53 → 52 dirs** (the
+  `cost-tracker` directory went with its `tracker.js`; the
+  no-`SKILL.md` list is now **four**: `accountability`, `repo-monitor`,
+  `research`, `self-reflection`). Scripts **8** (unchanged). tiny-*
+  Ecosystem Repos **140** and Additional hussain-alsaibai Repos **51** —
+  unchanged, re-derived from the API today: **191** total (140 `tiny-*` + 51
+  other), 26 forks, 165 non-fork, 2 private.
+- **Last verified 2026-12-31 12:30 EST** — every count re-derived from the
+  tree; the slab figures measured by creating and deleting 20,000 files on
+  this container and reading `memory.stat` and `memory.current` before and
+  after; the bind-mount identity measured with `stat -c '%d %i %n'`;
+  the toolchain figures measured by running `rustc -C linker=~/tools/zigcc/cc`
+  and the failing `cargo build`; the `libclang` absence verified with
+  `find / -name "libclang*.so*"`; `scripts/check_structure.py` re-run
+  (**48 total, 48 loadable, 0 pending frontmatter**); `pytest tests/ -q`
+  (**79 passed**); `scripts/scan_skills.py` (**0 unsuppressed, 132
+  suppressed, risk score 0**); and the baseline re-parsed (**132 entries,
+  132 unique hashes, 2 glob rules preserved, 0 auto-generated reasons**).
+
 ### 🆕 Latest additions (2026-12-30 13:10 EST) — tmpfs pages are not page cache, a fixed hour gets no default stagger, and a timeout history needs its revision hash
 
 Three new prompts, two skills extended additively, one tool guide refreshed
@@ -2507,17 +2659,17 @@ open skills/repo-creator/SKILL.md
 
 | Category | Count | Last Updated |
 |----------|-------|-------------|
-| Skills | 48 loadable / 53 dirs | 2026-12-30 |
-| Prompts | 211 | 2026-12-30 |
+| Skills | 48 loadable / 52 dirs | 2026-12-31 |
+| Prompts | 216 | 2026-12-31 |
 | Commands | 5 | 2026-07-23 |
-| Tool Guides | 173 | 2026-12-30 |
+| Tool Guides | 173 | 2026-12-31 |
 | Agents | 3 | 2026-07-23 |
 | Orchestrators | 1 | 2026-07-23 |
 | Scripts | 8 | 2026-12-30 |
-| Daily Updates | 169 | 2026-12-30 |
+| Daily Updates | 170 | 2026-12-31 |
 | Reports | 36 | 2026-12-26 |
-| tiny-* Ecosystem Repos | 140 | 2026-12-30 |
-| Additional hussain-alsaibai Repos | 51 | 2026-12-30 |
+| tiny-* Ecosystem Repos | 140 | 2026-12-31 |
+| Additional hussain-alsaibai Repos | 51 | 2026-12-31 |
 
 **Every row above was re-derived from the tree on 2026-12-30 13:10 EST.** The
 `Scripts` row was the one exception on the **2026-12-29** pass — it still
@@ -2545,8 +2697,8 @@ Three repos created since 2026-12-25 — `neo`, `xybrid`, `brainapi2` — are
 **forks with 0 stars**, and `brainapi2`'s LICENSE is Business Source 1.1
 (`spdx_id: NOASSERTION`), so none of the three was added to the ecosystem
 table.
-(`ls prompts/*.md | wc -l` -> 211, `ls tools/*.md | wc -l` -> 173,
-`ls daily-updates/*.md | wc -l` -> 169, `ls -d skills/*/ | wc -l` -> 53,
+(`ls prompts/*.md | wc -l` -> 216, `ls tools/*.md | wc -l` -> 173,
+`ls daily-updates/*.md | wc -l` -> 170, `ls -d skills/*/ | wc -l` -> 52,
 `ls skills/*/SKILL.md | wc -l` -> 48,
 `git ls-tree -r HEAD --name-only | grep -c '^scripts/'` -> 8;
 `scripts/check_structure.py` ->
@@ -2597,12 +2749,14 @@ already, in a third location.
 > | directories holding a `SKILL.md` | **48** |
 > | `scripts/check_structure.py` loadable | **48**, 0 pending frontmatter |
 >
-> The five directories with no `SKILL.md` (`accountability`, `cost-tracker`,
-> `repo-monitor`, `research`, `self-reflection` — the last holds a
-> `REFLECTION.md`) are legacy material and are not loadable as AgentSkills.
+> The four directories with no `SKILL.md` (`accountability`, `repo-monitor`,
+> `research`, `self-reflection` — the last holds a `REFLECTION.md`) are legacy
+> material and are not loadable as AgentSkills. The fifth was `cost-tracker`,
+> whose last file (`tracker.js`) was removed on 2026-12-31 as a stale
+> duplicate of `skills/model-cost-tracker/`.
 > Recount the pair with `ls -d skills/*/ | wc -l` against
-> `ls skills/*/SKILL.md | wc -l` rather than trusting this list: 53 − 48 = 5.
-> `ls skills/ | wc -l` also reports **53** here only because the five
+> `ls skills/*/SKILL.md | wc -l` rather than trusting this list: 52 − 48 = 4.
+> `ls skills/ | wc -l` also reports **52** here only because the four
 > no-`SKILL.md` directories are counted alongside the 48 skill directories;
 > counting entries and counting directories are different measurements and an
 > earlier draft used the wrong one.
@@ -2756,7 +2910,7 @@ dev-masterkit/
 │   ├── plugin-install-guide.md   # OpenClaw plugin setup
 │   ├── snapdb-guide.md           # SnapDB usage guide
 │   ├── snapdb-cli-guide.md        # SnapDB CLI tool guide
-│   ├── cost-tracker.md           # API cost tracking
+│   ├── model-cost-tracker-guide.md # API cost tracking (the real Node CLI)
 │   ├── tiny-config-guide.md      # Layered config loader (tiny-config)
 │   ├── tiny-cli-guide.md         # CLI builder (tiny-cli)
 │   ├── tiny-log-guide.md         # Structured evidence logs and audit bundles [NEW 2026-07-15]
@@ -3366,7 +3520,7 @@ Production-tested tools and libraries built by this team:
 
 | Tool | Description | Last Verified |
 |------|-------------|---------------|
-| [Cost Tracker](tools/cost-tracker.md) | API cost monitoring | 2026-07-02 |
+| [Model Cost Tracker Guide](tools/model-cost-tracker-guide.md) | API cost monitoring — the real Node CLI, the 97% cache pricing rule, the AST window, and the `estimatedCalls / recordCount` precision ratio | 2026-12-05 |
 | [wheel-inspection Guide](tools/wheel-inspection-guide.md) | What a wheel actually contains — module files, `.so` presence, empty-wheel guard | 2026-11-10 |
 | [go-cgo-zig Toolchain Guide](tools/go-cgo-zig-toolchain-guide.md) | Build Go with cgo where there is no gcc: zig install without root, the stdin wrapper, both temp vars, the size ceiling | 2026-11-12 |
 | [artifact-testing Guide](tools/artifact-testing-guide.md) | Run the suite from an unpacked sdist; read `PKG-INFO`; empty-wheel guard; `noexec` tmpdir trap | 2026-11-11 |

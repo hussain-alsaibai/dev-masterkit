@@ -70,6 +70,6 @@ print(led.summary())
 
 ## See Also
 
-- `tools/cost-tracker.md` — downstream aggregator
+- `tools/model-cost-tracker-guide.md` — downstream aggregator
 - `tools/tiny-llm-router-guide.md` — pair the two for per-call gating
 - `prompts/cost-tracker-session-ingest.md` — session ingest path

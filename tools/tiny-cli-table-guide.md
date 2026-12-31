@@ -78,4 +78,4 @@ print(t)
 ## See Also
 
 - `prompts/no-color-12factor.md` — color disable convention
-- `tools/cost-tracker.md` — uses tiny-cli-table for daily reports
+- `tools/model-cost-tracker-guide.md` — uses tiny-cli-table for daily reports

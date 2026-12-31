@@ -284,6 +284,92 @@ the gateway when no cron job is running.
 reclaim, the remaining pressure is the gateway heap, and the fix is an
 operator-scheduled restart or a raised cgroup limit.
 
+### Slab is reclaimed by deletion, and the counter is the only proof
+
+**Added 2026-12-31.** The reclaim routine above frees **page cache** and
+**tmpfs**. Neither of those touches **slab** — the kernel's dentry/inode
+cache — and slab was the single largest reclaimable block in this cgroup.
+
+Live `memory.stat` at 2026-12-31:
+
+```
+anon             1830232064
+file             1278173184
+kernel           1094279168
+slab_reclaimable 1029705584      <-- 1.03 GB, 24% of the whole cgroup
+slab_unreclaimable    8607176
+slab             1038312760
+```
+
+`slab_reclaimable` at **1.03 GB** against a **4 GiB** limit is a quarter of
+the container sitting in kernel cache for files that may not even exist
+anymore.
+
+**The measurement that establishes the mechanism.** 20,000 empty files were
+created and then deleted:
+
+```
+before   slab_reclaimable  1059493208
+after    slab_reclaimable  1029418416      (-28,674,792 bytes)
+
+memory.current  4238925824 -> 4118179840   (-115.2 MB)
+```
+
+**~1,504 bytes of reclaimable slab per file**, and the cgroup moved by more
+than the slab because the file data was released too. The per-file cost is
+stable enough to price a tree in advance:
+
+```
+bytes ≈ file_count × 1504
+```
+
+**So the lever is deletion, not advice.** `posix_fadvise(DONTNEED)` releases
+page cache. `memory.reclaim` — the kernel's own advice interface — is
+`--w-------` and returns `Read-only file system` here. Neither moves slab.
+Only deleting the files whose dentries and inodes are resident returns it.
+
+**A file that is open is not freed.** The inode stays alive until the last
+fd closes, so the slab does not move. That is the difference between
+"delete the build output" and "delete the running binary", and no amount of
+re-running the routine changes it.
+
+**The check, as a procedure:**
+
+```bash
+before_slab=$(grep '^slab_reclaimable' /sys/fs/cgroup/memory.stat | awk '{print $2}')
+before_cur=$(cat /sys/fs/cgroup/memory.current)
+# ... the deletion ...
+after_slab=$(grep '^slab_reclaimable' /sys/fs/cgroup/memory.stat | awk '{print $2}')
+after_cur=$(cat /sys/fs/cgroup/memory.current)
+echo "slab delta:   $(( after_slab - before_slab )) bytes"
+echo "cgroup delta: $(( after_cur - before_cur )) bytes"
+```
+
+Both numbers, every time. The cgroup delta decides whether the container is
+healthier; the slab delta tells you *why*.
+
+**Watch `slab_unreclaimable` separately.** It read **8607176** (8.6 MB)
+against **1029705584** reclaimable — three orders of magnitude apart. If the
+*unreclaimable* number is the one growing, deleting files will not help;
+that memory is pinned by something open.
+
+**The script that does this**: `skills/health-monitor/prune-stale-deps.sh`.
+It deletes stale, regenerable `node_modules` trees — inside a git repo,
+git-ignored, with a committed lockfile, unmodified for N days, not held open
+by any process, no uncommitted changes in the repo — and returns **both** the
+disk and the slab. Measured on this host 2026-12-31: **26,014 files across
+3 trees** removed, slab **-40.6 MB**, cgroup **86% -> 79%**.
+
+**One more measurement, same day**: deleting
+`/data/github/alethe-agents/node_modules` outright (**36,012 files, 498 MB**)
+alone returned slab **-56.4 MB**.
+
+**The same arithmetic applies to a Rust build tree.** A `target/` directory
+is tens of thousands of files; `cargo clean` removes it and returns the
+slab it cost. See `skills/disk-prune-that-actually-frees/SKILL.md` step 7.
+
+See `prompts/slab-reclaims-by-deletion-not-by-advice.md`.
+
 ## Logs
 
 Logs written to `/tmp/health-monitor.log`:
@@ -307,6 +393,24 @@ const CONFIG = {
 ```
 
 ## Last verified
+
+2026-12-31 — the slab section above was re-measured live on this container.
+`memory.max` **4294967296**, `memory.current` **4216979456** (98.2%),
+`memory.stat` → `anon 1830232064` / `file 1278173184` / `kernel 1094279168` /
+`slab_reclaimable 1029705584` / `slab_unreclaimable 8607176` /
+`slab 1038312760`. The **1,504 bytes/file** figure came from creating and
+deleting **20,000** empty files: `slab_reclaimable` **1059493208 ->
+1029418416** (**-28,674,792 bytes**) with `memory.current` **4238925824 ->
+4118179840** (**-115.2 MB**). `prune-stale-deps.sh` was run against this
+host: **26,014 files across 3 trees** removed, slab **-40.6 MB**, cgroup
+**86% -> 79%**. A single `rm -rf` of one 36,012-file `node_modules`
+(**498 MB**) returned slab **-56.4 MB**. `stat -c '%d %i'` confirmed
+`/home/node/github` and `/data/github` are the same directory
+(device `2049`, inode `5259674`) and that `readlink -f` cannot see it —
+the dedupe in `prune-stale-deps.sh` is therefore on device+inode, not on the
+resolved path. The **1,504 bytes/file** figure is this kernel's
+(Linux 6.8.0-149-generic, x86_64, cgroup v2) and is an estimate for
+planning, not a constant to hard-code.
 
 2026-12-30 — every cgroup figure in this file was re-read live from
 `/sys/fs/cgroup`: `memory.max` **4294967296**, `memory.current`

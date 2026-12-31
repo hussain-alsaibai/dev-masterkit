@@ -36,9 +36,15 @@ FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
 
 # Directories that hold scripts and notes rather than skills. They are not
 # expected to have a SKILL.md.
+#
+# This set is EXEMPTION LIST, not a count. The reported numbers are measured
+# from the tree, never derived by subtracting len(NON_SKILL_DIRS) from the
+# directory count: a directory removed from this set (or from the tree)
+# silently changed the reported total when the count was derived. `cost-tracker`
+# was removed from the tree on 2026-12-31, which made the old subtraction
+# report 47 instead of 48.
 NON_SKILL_DIRS = {
     "accountability",
-    "cost-tracker",
     "repo-monitor",
     "research",
     "self-reflection",
@@ -113,9 +119,22 @@ try:
 except Exception as exc:  # pragma: no cover
     warnings.append("could not list tracked files: %s" % exc)
 
+# Measure, do not subtract. A directory that is neither exempt nor a skill
+# is an error (reported above), so the loadable count is the number of
+# directories that actually hold a loadable SKILL.md.
+loadable = 0
+for name in skills:
+    if name in NON_SKILL_DIRS:
+        continue
+    skill_md = os.path.join(SKILLS_DIR, name, "SKILL.md")
+    if not os.path.exists(skill_md):
+        continue
+    if FRONTMATTER.match(open(skill_md, encoding="utf-8").read()):
+        loadable += 1
+
 print(
     "skills: %d total, %d loadable, %d pending frontmatter"
-    % (len(skills) - len(NON_SKILL_DIRS), len(skills) - len(NON_SKILL_DIRS) - len(pending), len(pending))
+    % (len(skills), loadable, len(pending))
 )
 
 if pending:

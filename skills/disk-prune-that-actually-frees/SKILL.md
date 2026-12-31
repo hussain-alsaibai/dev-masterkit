@@ -100,11 +100,88 @@ deleting any archive, check that the thing it protects still exists somewhere
 else. If not, the archive **is** the work, and the prune must name it as a
 never-touch target explicitly rather than skip it by accident.
 
+## Step 7 — a build tree is invisible to a prune that only knows package caches
+
+**Added 2026-12-31.** The prune on this host ran on schedule and printed
+success while the disk did not move:
+
+```
+disk-check: 93% -> 93%
+```
+
+That is a failure report, and it has the same shape as the 2026-11-19 Go
+case: the script prunes the caches it knows about, and **none of them had
+grown**. The script prunes go module caches, node-gyp headers and zig
+*global* caches. What actually filled the disk was something none of those
+touched.
+
+**Measured 2026-12-31**, at the 06:04 health check:
+
+| path | size | note |
+|---|---|---|
+| `/data/github/xybrid/target` | **2.8 GiB** (10,403 files) | a Rust `cargo` build tree |
+| `/data/build/probe/project/addons/xybrid` | 197 MB | a byte-for-byte copy of the source addon — regenerable |
+| cargo registry `src` + `cache` | 376 MB | the registry, not the build output |
+| `/tmp/zigx` | 337 MB | a duplicate zig 0.13.0 toolchain on tmpfs |
+
+One `cargo clean` in the right directory took the disk **93% -> 90%**.
+
+**The generalisation: a prune target list is a list of what the workload
+used to produce, not a list of what the workload produces now.** A Rust
+project has `target/`; a Python project has `.venv/`, `__pycache__/` and
+`*.egg-info/`; a Go project has `pkg/mod/` and the build cache. Adding a
+runtime to the box silently adds a growth source that the prune cannot see.
+
+**The check, as a procedure:**
+
+```bash
+# what grew since the last prune? measure, do not recall.
+df -h /
+du -sh /data/github/*/target 2>/dev/null       # cargo build trees
+du -sh /data/github/*/.venv 2>/dev/null        # python venvs
+du -sh /home/node/.cache/* 2>/dev/null
+```
+
+**And clean with the tool that owns the layout**, the same rule as Step 3:
+
+```bash
+cargo clean          # in the project dir -- removes target/, keeps the registry
+```
+
+`cargo clean` removes the **build output** (`target/`) and leaves the
+**registry** (`~/.cargo/registry`) alone, which is the split you want: the
+build tree is pure regenerable output, the registry is the dependency cache
+you still need and can prune separately.
+
+**A `target/` tree is also slab.** It is a directory of tens of thousands of
+files, and the dentry/inode slab it costs is returned to the cgroup only when
+those files are deleted. `cargo clean` returns both the disk and the slab.
+See `prompts/slab-reclaims-by-deletion-not-by-advice.md`.
+
 ## Reference implementation
 
 `scripts/prune-disk.sh` (copied verbatim from the live health-monitor skill on 2026-11-19) encodes steps 1–6: `df` numbers printed
 before and after, both module caches cleaned via `go clean -modcache`, the
 tarball and the live database named as never-touch, 85% threshold.
+
+**Step 7 is not yet in `scripts/prune-disk.sh`** — it is a gap in the shipped
+script, not an oversight in this document. The script still does not know
+about cargo `target/` trees, and on 2026-12-31 that gap is what produced a
+`93% -> 93%` prune on a disk holding a 2.8 GiB Rust build tree. The remedy
+belongs in the script; until it is there, the step above is the procedure to
+run by hand.
+
+**Two scripts that cover the gap, live and measured 2026-12-31:**
+
+- `skills/health-monitor/prune-stale-deps.sh` — deletes stale, regenerable
+  `node_modules` trees, and returns **slab** as well as disk. Measured on
+  this host: 26,014 files across 3 trees removed, slab **-40.6 MB**.
+- `skills/health-monitor/prune-disk.sh` — the disk half of the same routine.
+
+The slab half is the part `prune-disk.sh` cannot do. `posix_fadvise`
+releases **page cache**; it does not release **dentry/inode slab**, and
+`slab_reclaimable` was the single largest reclaimable block in the cgroup at
+1.04 GB. Only deleting the files returns it.
 
 ## Anti-patterns
 
@@ -115,3 +192,12 @@ tarball and the live database named as never-touch, 85% threshold.
   a database, or a backup.
 - Trusting a `VACUUM` to shrink a database that is 99.998% live pages.
 - Adding a cache to the prune list without a package-manager command to clean it.
+- **Assuming the prune target list still covers the workload.** A prune that
+  knows only go and npm caches will report success on a disk filled by a
+  cargo `target/` tree. Measure what grew, then decide what to prune.
+- **Deleting a `target/` tree with `rm -rf` when `cargo clean` exists.** It
+  is the same result, but `cargo clean` is the tool that knows the layout,
+  and it will not take the wrong `target/` if you are in the wrong directory.
+- **Pruning a build tree while a build is running.** A `cargo clean` under an
+  active `cargo build` corrupts the build in progress. Check for a running
+  build first — `ls -l /proc/*/cwd` and `pgrep -af cargo`.

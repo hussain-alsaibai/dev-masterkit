@@ -71,4 +71,4 @@ with tracer.start_span("scan-issues") as span:
 ## See Also
 
 - `tools/tiny-llm-router-guide.md` — pair the two for per-LLM-call spans
-- `tools/cost-tracker.md` — combine traces with spend ledger
+- `tools/model-cost-tracker-guide.md` — combine traces with spend ledger
