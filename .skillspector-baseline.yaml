@@ -503,10 +503,10 @@ fingerprints:
   file: working-memory/SKILL.md
   reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
 
-- hash: sha256:a97a38baafa8ea200039100253b80d47a47cc53844192e92e5615f00a08079ea
+- hash: sha256:b3a8228deb9e3e7c6fa4c2302bb3dbd69c3bd536ab57174008ecbe3adf86e5e5
   rule_id: AS3
   file: health-monitor/SKILL.md
-  reason: "Reviewed 2026-12-31 at 2.13.1: NEW finding on the 2026-12-31 sync of skills/health-monitor/SKILL.md. AS3 fired on the Related-style pointer, which names another skill's file (skills/disk-prune-that-actually-frees/SKILL.md) in the slab section. This is a prose cross-reference, not code that reads another skill's directory. The same pattern is already reviewed and accepted for api-dev, bounty-scanner, ci-census, data-analyst, mcp-tool-call-filtering and runtime-reliability. Accepted."
+  reason: "Reviewed 2026-12-31 at 2.13.1 (second pass): re-issued because the venv paragraph added to skills/health-monitor/SKILL.md changed the file sha256 that every v2 fingerprint binds to. The finding is the same prose cross-reference as before, at line 384: 'See `skills/disk-prune-that-actually-frees/SKILL.md` step 7.' It names another skill's file in a sentence; nothing here reads, lists or executes another skill's directory. The same pattern is already reviewed and accepted for api-dev, bounty-scanner, ci-census, data-analyst, mcp-tool-call-filtering and runtime-reliability. Accepted."
 
 - hash: sha256:213833354ac731d47c36aaf28974fa2e8e78dd13e6de77ce7af08f85b24e7880
   rule_id: PE3
@@ -753,10 +753,15 @@ fingerprints:
   file: code-verify/SKILL.md
   reason: "Regenerated 2026-11-24 at 2.13.1; same rule+file set as the 2.13.4 baseline (125 to 127, TM1 and YR1 now report as fingerprints), reviewed and accepted"
 
-- hash: sha256:96669833499dba061e350ed290bbf33296563a1b3f017fc8061966f4a4533167
+- hash: sha256:bae5f7910fee0031ed20f9669888bfcb604b386ec01e1a79638cff7cacd9677a
+  rule_id: AS3
+  file: disk-prune-that-actually-frees/SKILL.md
+  reason: "Reviewed 2026-12-31 at 2.13.1 (second pass): NEW finding created by the Step 8 venv section. AS3 fired at line 249 on 'see `skills/health-monitor/SKILL.md` and `prompts/slab-reclaims-by-deletion-not-by-advice.md`' - the pointer that says the slab delta and cgroup delta measurement from the health-monitor skill applies to a virtualenv build tree. This is a prose cross-reference between two skill documents, the same pattern already reviewed and accepted for api-dev, bounty-scanner, ci-census, data-analyst, mcp-tool-call-filtering and runtime-reliability. Nothing in this file reads, lists or executes another skill's directory. Accepted."
+
+- hash: sha256:8b69bff83edc71703e414779644ad5d4ce6046224e0e31cc11753555096f3a29
   rule_id: TM1
   file: disk-prune-that-actually-frees/SKILL.md
-  reason: "Reviewed 2026-12-31 at 2.13.1: re-issued by the 2026-12-31 sync, which added Step 7 (a cargo target/ tree is invisible to a prune that only knows package caches). The finding matched the literal 'rm -rf' quoted in that step as the WRONG tool for the job. The line was REWORDED rather than suppressed - it now names the mistake in prose and the scanner's own TM1 patterns match this file zero times. Accepted against the reworded text."
+  reason: "Reviewed 2026-12-31 at 2.13.1 (second pass): re-issued because the Step 8 venv section added to this file changed the sha256 the v2 fingerprint binds to. The underlying trigger is UNCHANGED and still the Step 3 heading '## Step 3 - `rm -rf` cannot remove a module cache' plus the quoted error transcript 'rm: cannot remove /home/node/go-mod/... Permission denied'. That transcript is prose showing WHY rm fails on a read-only Go module cache; no removal command is executed, and the skill prescribes 'go clean -modcache' instead. The same literal is also covered by the TM1 glob rule above, which survives this edit. Accepted."
 
 - hash: sha256:f26bfea8ca1ca09ccdc27b21c3098767be1ce7818a0e155d66a8920c11d70dc2
   rule_id: TM1

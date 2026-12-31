@@ -3,6 +3,107 @@
 > A comprehensive developer toolkit for AI-assisted repository creation, testing, documentation, security auditing, performance benchmarking, prompt engineering, and infrastructure automation. Zero dependencies. Production-ready.
 
 
+### 🆕 Latest additions (2026-12-31 13:15 EST) — a derived count is a guess with better manners, a diagnostic probe can break the system it is diagnosing, and two tool guides were stale
+
+Three new prompts, **two tool guides refreshed in place**, one verified
+script copied in, two skills extended additively.
+
+Three of today's findings are the same shape: **the thing that reports the
+number is not the thing that measures it.** A skill counter that derived
+"48 loadable skills" by subtracting a hardcoded exception list. A heap
+snapshot taken to *explain* a memory ceiling, which then added 650 MB and
+1.4 GB of RSS to a container already at 100%. And two tool guides that had
+fallen three and two months behind their tools — one of which had a
+**failing test on `main`** that nobody had recorded.
+
+- **A derived count is a guess with better manners.** `scripts/check_structure.py`
+  computed `len(skills) - len(NON_SKILL_DIRS)`. `NON_SKILL_DIRS` is a set of
+  directories that legitimately hold no `SKILL.md` — and the subtraction was
+  only correct as long as every entry still existed. Removing the stale
+  `skills/cost-tracker` directory on 2026-12-31 made the script report
+  **47** loadable skills where **48** exist: the number was the difference
+  of two numbers, one of which was a constant. **Count the objects, not a
+  difference.** The fix (already in `main`) enumerates the directories that
+  actually hold a frontmatter-bearing `SKILL.md` and treats `NON_SKILL_DIRS`
+  as a per-directory **exemption**, not a subtrahend. An exemption list is
+  a filter, never a number to subtract.
+  **New:** `prompts/a-derived-count-is-a-guess-with-better-manners.md`.
+- **A diagnostic probe can be the thing that breaks the system.** The cgroup
+  was at 100% (4096/4096 MB) and `memory.events: max` was climbing. The
+  `openclaw gateway call diagnostics.heapSnapshot` command **timed out after
+  10 seconds and kept running** — it is a real method, and `writeHeapSnapshot()`
+  blocks the main thread. The result: a **650 MB** `.heapsnapshot` file, and
+  gateway RSS **1650 MB → 3034 MB**. Deleting the file did **not** return the
+  RSS — it settled ~2.4–2.5 GB for the rest of the run, because the probe
+  had already touched ~600 MB of anon memory. **A timeout is not a stop.**
+  The guard did not help either: `MAX_HEAP_BYTES = 6 * 1024**3` is a **6 GB**
+  limit on a **4 GB** cgroup — a guard that can never fire. The complete
+  dead-end method list is in the prompt, including the ones that exist but
+  are not what they look like (`sessions.reclaim` reclaims *worktree space*,
+  not the JS heap).
+  **New:** `prompts/a-diagnostic-probe-can-be-the-thing-that-breaks-the-system.md`.
+- **A CI step that lists test files forgets the new one.** Three sibling
+  repos had the same defect: a CI workflow enumerated its test files
+  explicitly, so a newly added test was never collected. Fixed upstream in
+  `snapdb` (`ddb857f`), `tiny-config` (`eb6bb3d`) and `fast-cache`
+  (`d13da7f`) — all three now run pytest from the repo root so collection
+  is the runner's job, not the workflow's.
+  **New:** `prompts/a-ci-step-that-lists-test-files-forgets-the-new-one.md`.
+- **Both skill-linting tool guides were stale — and one of them hid a red
+  test.** `tools/tiny-skill-lint-guide.md` still said **0.5.0 / 118 passed /
+  19 codes**; the real state on 2026-12-31 is **0.6.0** (commit `032e6c4`),
+  **29 codes**, **1,742 LOC across four source files** (a new `strict_yaml.py`
+  backs `E030`). The suite is **151 passed, 1 failed, 5 skipped** — and the
+  failure is a real upstream bug: `test_28_codes_present` asserts
+  `len(ERROR_CODES) == 28` while the catalogue now has **29**, because
+  `E030` was added without updating the test. **The guide records the red
+  test as an upstream bug rather than hiding it**, and now says plainly
+  that the count will drift again the next time someone adds a code
+  without touching the test — which is the same failure class as today's
+  third prompt.
+  `tools/tiny-skill-md-guide.md` still said **0.1.0 / 556 LOC / 20 tests**;
+  the real state is **0.2.0** (commit `a898f56`), **707 LOC**, **42 passed**.
+  Its 0.2.0 release fixes two things: the **spec's own worked example** now
+  parses (nested `metadata` mappings were rejected), and a
+  **spec-conformant skill no longer scores 45/D** because 35 of the 100
+  points were only reachable through OpenClaw extensions the spec does not
+  define. Both tools now agree with the Agent Skills spec — before these
+  two commits they gave **opposite verdicts on the spec's own example**
+  (`tiny-skill-lint` rejected it with `E006`/`E008`/`E012`; `tiny-skill-md`
+  scored it 45/D).
+- **A virtualenv is a build tree with a misleading extension.** Step 7 of
+  `skills/disk-prune-that-actually-frees/SKILL.md` names `.venv/` as a
+  Python growth source — but the measurement found the growth elsewhere:
+  `/data/.venvs` held **15 virtualenvs totalling ~980 MB and ~68,000
+  files**, and **13 were orphans**. Four (`ss*`) were byte-identical copies
+  of the **same** skillspector install, all superseded by a self-contained
+  `uv` tool. A script creates a venv, a later version of the script replaces
+  it, and nothing removes the old one.
+  **New:** `skills/health-monitor/prune-stale-venvs.sh` — copied verbatim
+  from the live workspace, `sh -n` OK, 9,817 bytes. Five guards, **all**
+  required, and the fifth is the one that bites: it refuses to remove a venv
+  that **a tool on `PATH` resolves into**. Path-orphaned is not the same as
+  unused. (The script also warns in its own header not to name a real venv
+  in a comment — its reference scan reads the script, so a commented-out
+  path would permanently protect that venv.)
+  **Extended:** `skills/disk-prune-that-actually-frees/SKILL.md` gains
+  **Step 8** and two anti-patterns; `skills/health-monitor/SKILL.md` records
+  the venv half.
+- **Stats:** Prompts **216 → 219** (3 new). Tool Guides **173** (unchanged —
+  two refreshed in place, not new files). Daily Updates **170** (unchanged —
+  today's file extended, not added). Reports **36** (unchanged). Skills
+  **48 loadable**, **52 dirs** (unchanged). Scripts **8** (unchanged).
+  Commands **5**, Agents **3**, Orchestrators **1** (unchanged).
+- **Last verified 2026-12-31 13:15 EST** — the guide versions, code
+  counts, LOC and test counts were read out of the upstream clones
+  (`tiny-skill-lint` @ `032e6c4`, `tiny-skill-md` @ `a898f56`) and the test
+  counts measured by running `pytest -q` in each; the venv script copied
+  byte-identical from the live workspace (`diff` clean) and syntax-checked;
+  `scripts/check_structure.py` re-run (**52 total, 48 loadable, 0 pending
+  frontmatter**); `pytest tests/ -q` (**79 passed**); `scripts/scan_skills.py`
+  re-run (**0 unsuppressed**, risk score 0); and the README link scan
+  re-run (**198 link occurrences, 46 distinct local targets, `missing=0`**).
+
 ### 🆕 Latest additions (2026-12-31 12:30 EST) — slab is reclaimed by deletion, a bind mount is two paths one inode, and a build that failed on libclang did not fail on the linker
 
 Five new prompts, two skills extended additively, one verified script copied
