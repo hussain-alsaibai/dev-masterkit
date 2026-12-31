@@ -360,6 +360,21 @@ by any process, no uncommitted changes in the repo — and returns **both** the
 disk and the slab. Measured on this host 2026-12-31: **26,014 files across
 3 trees** removed, slab **-40.6 MB**, cgroup **86% -> 79%**.
 
+**The venv half**: `skills/health-monitor/prune-stale-venvs.sh` (added
+2026-12-31). `/data/.venvs` had accumulated **15 virtualenvs totalling ~980
+MB and ~68,000 files**, and **13 were orphans** — no cron job, skill,
+script, config, symlink or `.pth` file referenced them. Four (`ss*`) were
+byte-identical copies of the **same** skillspector 2.13.1 install, all
+superseded by a self-contained `uv` tool. A venv is a build tree with a
+misleading extension: a script creates one, a later version of the script
+replaces it, and nothing removes the old one.
+
+Five guards, **all** required: it has a `pyvenv.cfg`; it is at least
+`--min-age-days` old (default 30); no running process has an open fd, cwd or
+exe inside it; nothing on disk references it by path; and **it is not the
+venv a tool on `PATH` resolves into**. The last one is the one that bites —
+path-orphaned is not the same as unused.
+
 **One more measurement, same day**: deleting
 `/data/github/alethe-agents/node_modules` outright (**36,012 files, 498 MB**)
 alone returned slab **-56.4 MB**.

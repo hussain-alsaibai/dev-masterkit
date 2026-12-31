@@ -183,6 +183,72 @@ releases **page cache**; it does not release **dentry/inode slab**, and
 `slab_reclaimable` was the single largest reclaimable block in the cgroup at
 1.04 GB. Only deleting the files returns it.
 
+## Step 8 — a virtualenv is a build tree with a different extension
+
+**Added 2026-12-31.** The generalisation in Step 7 names `.venv/` as a
+Python growth source, but the *measure* on this host found the growth
+somewhere else: **`/data/.venvs` held 15 virtualenvs totalling ~980 MB and
+~68,000 files**, and **13 of the 15 were orphans** — no cron job, skill,
+script, config, symlink or `.pth` file referenced them. Four of them
+(`ss*`) were byte-identical copies of the **same** skillspector 2.13.1
+install, all superseded by a self-contained `uv` tool at
+`/home/node/.local/bin/skillspector`.
+
+A venv is a build tree with a misleading extension. `cargo clean` removes
+`target/`; **nothing removes a `.venv/` that a script created once and a
+later version of the script replaced.** The venvs were doing exactly what
+`node_modules` did — growing the slab without bound — and nothing covered
+them.
+
+**What counts as a venv.** A directory under a venv root that has a
+`pyvenv.cfg` — the marker both `uv venv` and `python -m venv` write. A
+directory without one is **not** a venv and is never touched.
+
+**The script that does this**: `skills/health-monitor/prune-stale-venvs.sh`.
+A venv is removed only when **all five** guards hold:
+
+1. It has a `pyvenv.cfg` (it really is a virtualenv).
+2. It is at least `--min-age-days` old (default **30**). A venv someone is
+   actively building is left alone.
+3. **No running process** has an open fd, cwd or exe inside it.
+4. **Nothing on disk references it by path** — the script scans the live
+   configuration surface (skills, scripts, plugin-skills, cron/state JSON,
+   dotfiles) plus the workspace and repo trees for the venv's name inside a
+   `venvs/` path segment, in one combined grep pass.
+5. It is **not** the venv a tool on `PATH` actually uses — every executable
+   in the user's `PATH` entries is resolved, and any venv a `PATH`
+   executable resolves into is refused.
+
+Usage: `prune-stale-venvs.sh [--dry-run] [--min-age-days N] [--root DIR]...`
+
+**Guard 5 is the one that is easy to get wrong.** A venv can be perfectly
+orphaned *by path* and still be the environment a working tool runs from —
+the reference is the interpreter on `PATH`, not a string in a config file.
+Removing it produces a tool that fails at the next invocation, which is
+worse than the disk usage it reclaimed.
+
+**Guard 4 has a sharp edge worth knowing.** The reference scan reads the
+script's own comments. **Do not name a real venv in a comment** — a
+commented-out path counts as a live reference and permanently protects that
+venv. The shipped script carries this warning in its own header for exactly
+this reason.
+
+**The check, as a procedure:**
+
+```bash
+# dry run first - the script supports it
+skills/health-monitor/prune-stale-venvs.sh --dry-run
+
+# then the real thing
+skills/health-monitor/prune-stale-venvs.sh
+```
+
+**Measure the slab, not just the disk.** A venv is tens of thousands of
+files; deleting one returns the dentry/inode slab it cost. The `slab
+delta` and `cgroup delta` from the health-monitor skill apply here
+unchanged — see `skills/health-monitor/SKILL.md` and
+`prompts/slab-reclaims-by-deletion-not-by-advice.md`.
+
 ## Anti-patterns
 
 - Moving the threshold **up** when the disk fills (it makes the alert quieter and
@@ -198,6 +264,12 @@ releases **page cache**; it does not release **dentry/inode slab**, and
 - **Deleting a `target/` tree with `rm -rf` when `cargo clean` exists.** It
   is the same result, but `cargo clean` is the tool that knows the layout,
   and it will not take the wrong `target/` if you are in the wrong directory.
+- **Deleting a venv because no config file mentions its path.** The
+  reference that matters is the interpreter a tool on `PATH` resolves into.
+  Path-references are necessary; they are not sufficient.
+- **Naming a real venv in a comment inside a prune script.** The reference
+  scan reads the script, and a commented-out path is a live reference that
+  permanently protects that venv.
 - **Pruning a build tree while a build is running.** A `cargo clean` under an
   active `cargo build` corrupts the build in progress. Check for a running
   build first — `ls -l /proc/*/cwd` and `pgrep -af cargo`.

@@ -1,28 +1,83 @@
 # tiny-skill-lint Guide
 
 > Zero-dependency SKILL.md tooling: a frontmatter **linter** and a body
-> **prompt-injection scanner**. 1,170 LOC across three source files,
-> 119 tests, stdlib-only.
+> **prompt-injection scanner**. 1,742 LOC across four source files,
+> 156 tests, stdlib-only.
 
 **Repo:** `github.com/hussain-alsaibai/tiny-skill-lint`
-**Version:** 0.5.0 (`main`, commit `7fd5036`)
-**Last verified:** 2026-12-30 — **118 passed, 1 skipped** on Python 3.13.5,
-run from a clone of `main` in a `uv` venv (`uv venv /tmp/tvl-venv --python 3.13`).
-The 19-code catalogue below was read out of `ERROR_CODES` on the same day.
-The `tiny_skill_scan` rule table was read out of `RULES` on the same day.
-The guide previously said **0.4.0 / 112 passed / `646a6aa`** — that was the
-state of `main` on 2026-12-07, and two commits have landed since.
+**Version:** 0.6.0 (`main`, commit `032e6c4`)
+**Last verified:** 2026-12-31 — **151 passed, 1 failed, 5 skipped** on Python
+3.12, run from a clone of `main` with
+`uv run --with pytest --no-project python -m pytest -q`.
+The 29-code catalogue below was read out of `ERROR_CODES` on the same day.
+The `tiny_skill_scan` rule table was read out of `RULES` on the same day
+(10 rules, unchanged).
+The guide previously said **0.5.0 / 118 passed / 19 codes** — that was the
+state of `main` on 2026-12-30, and one substantive commit has landed since.
+
+## ⚠️ One test fails on `main` (measured 2026-12-31)
+
+```
+FAILED test_tiny_skill_lint.py::TestErrorCatalogue::test_28_codes_present
+1 failed, 151 passed, 5 skipped
+```
+
+The test asserts `len(tsl.ERROR_CODES) == 28`. The catalogue actually has
+**29** — `E030` was added in 0.6.0 (strict-YAML conformance) and the test
+was not updated. **This is an upstream bug in `tiny-skill-lint`, not a
+problem with this guide.** The fix is a one-line change to the assertion
+(`28` → `29`) in `test_tiny_skill_lint.py`.
+
+Until it is fixed, **read the pass count as 151 of 152, not 151 of 152-green.**
+A red suite on `main` means the count in this guide will drift again the
+moment someone adds a code without touching the test — which is exactly
+what happened here, and exactly the failure class recorded in
+`prompts/a-ci-step-that-lists-test-files-forgets-the-new-one.md`.
 
 ## What changed since 2026-12-07
 
-| | 2026-12-07 (this guide said) | 2026-12-30 (measured) |
-|---|---|---|
-| version | 0.4.0 (`646a6aa`) | **0.5.0** (`7fd5036`) |
-| tests | 112 passed, 1 skipped | **118 passed, 1 skipped** |
-| files | three | **three** — `tiny_skill_lint.py` 403 LOC, `tiny_skill_scan.py` 645 LOC, `claim_lint.py` 122 LOC |
-| surface | linter + scanner + claims | **unchanged** — same three surfaces, same 19 codes, same 10 scan rules |
+| | 2026-12-07 (this guide said) | 2026-12-30 (measured) | 2026-12-31 (measured) |
+|---|---|---|---|
+| version | 0.4.0 (`646a6aa`) | 0.5.0 (`7fd5036`) | **0.6.0** (`032e6c4`) |
+| tests | 112 passed, 1 skipped | 118 passed, 1 skipped | **151 passed, 1 failed, 5 skipped** |
+| files | three | three | **four** — `tiny_skill_lint.py` 579 LOC, `tiny_skill_scan.py` 645 LOC, `claim_lint.py` 122 LOC, `strict_yaml.py` 396 LOC |
+| surface | linter + scanner + claims | unchanged | **unchanged** — same three surfaces, same 10 scan rules |
+| codes | 19 | 19 | **29** — E001–E019, E021–E030 (E020 is the opt-in claims code, in `claim_lint.py`) |
 
-### The two commits between 0.4.0 and 0.5.0
+### The three commits between 0.5.0 and 0.6.0
+
+```
+5e23ea6  fix(lint): parse YAML lists and accept 'triggers', so the linter agrees with tiny-skill-md (#6)
+032e6c4  fix(spec): accept what the Agent Skills spec accepts
+6177358  ci: pin the runner to ubuntu-24.04, where 3.8/3.9 exist (#4)
+```
+
+`032e6c4` is the substantive one, and it is a **spec-conformance** change.
+The Agent Skills specification defines six frontmatter fields — `name`,
+`description`, `license`, `compatibility`, `metadata`, `allowed-tools` — and
+the official reference validator (`skills-ref`) accepts exactly those. This
+linter rejected **the spec's own worked example** with four defects:
+
+```
+E012 [error] line 6: cannot parse '  author: example-org'
+E008 [error] Unknown field 'compatibility'
+E008 [error] Unknown field 'metadata'
+E006 [error] Missing required field 'version'
+```
+
+Two tools, opposite verdicts, on the same file. All four are fixed:
+nested YAML maps now parse (`_parse_block()` resolves a block's shape at
+close time and recurses), the three missing spec fields are accepted,
+`allowed-tools` is parseable at all (the key pattern rejected hyphens), and
+`version` is **no longer required** — the spec requires exactly two fields.
+
+**`--spec-strict`** was added alongside: it reports every OpenClaw
+extension field as `E029` while still accepting them, because
+`tiny-skill-md` scores `triggers` and `tags`. `E030` reports frontmatter
+that is not valid strict YAML — the thing `skills-ref` rejects and this
+linter previously accepted.
+
+### The commits between 0.4.0 and 0.5.0
 
 ```
 e4f6987  fix(lint): parse YAML lists and accept 'triggers', so the linter agrees with tiny-skill-md
@@ -165,6 +220,25 @@ test in `tests/` can substitute for it.
 
 ## Verification status
 
+**2026-12-31** — measured on `main` (`032e6c4`), Python 3.12, with
+`uv run --with pytest --no-project python -m pytest -q`:
+
+| surface | result |
+|---|---|
+| `pytest -q` | **151 passed, 1 failed, 5 skipped** (0.41s) — see the failure note at the top of this guide |
+| `python -m tiny_skill_lint examples/` | 1 × E011 warning (`yt-transcript` missing `when_to_use`), exit **0** |
+| `python -m tiny_skill_scan examples/clean-corpus` | `clean: no findings`, exit **0** |
+| `ERROR_CODES` (imported) | **29 codes** — E001–E019, E021–E030 |
+| `RULES` (imported from `tiny_skill_scan`) | **10 rules** — unchanged |
+
+**The `examples/` row regressed in appearance since 2026-12-30** — it used to
+report `no issues` and now reports one E011 warning on
+`examples/clean-corpus/yt-transcript/SKILL.md`. That file is in the
+**clean corpus**, so the corpus is not clean. This is a finding about the
+fixture, not a linter bug: `when_to_use` is an OpenClaw extension field
+that the linter still recommends (`E011` is a warning, not an error, and
+the exit code stayed **0**). Worth an upstream issue against the fixture.
+
 **2026-12-30** — measured on `main` (`7fd5036`), Python 3.13.5, in a `uv` venv
 (`uv venv /tmp/tvl-venv --python 3.13`; `uv pip install --python
 /tmp/tvl-venv/bin/python pytest`):
@@ -197,6 +271,11 @@ before `e4f6987` (YAML lists and the `triggers` key), and it survives in
 0.5.0 for this one skill. An `E012` on a skill you did not write is usually
 a linter gap, not a broken skill — check the upstream parser before
 rewriting somebody's frontmatter.
+
+**In 0.6.0 the E012 class is largely gone from this repo's own skills**,
+because the parser now handles nested mappings. The remaining findings are
+the spec's own requirements (`E006` on `version` is no longer an error in
+0.6.0 — `version` is optional again).
 
 That is not a defect in the linter. It is `E006` doing its job: the
 frontmatter in those skills declares `name` and `description` and no
@@ -375,8 +454,8 @@ tiny-skill-lint = "tiny_skill_lint:main"
 tiny-skill-scan = "tiny_skill_scan:main"
 ```
 
-Re-verified by reading the upstream `pyproject.toml` on **2026-12-30**.
-`version = "0.5.0"`, `name = "tiny-skill-lint"`, `license = {text = "MIT"}`.
+Re-verified by reading the upstream `pyproject.toml` on **2026-12-31**.
+`version = "0.6.0"`, `name = "tiny-skill-lint"`, `license = {text = "MIT"}`.
 
 The `py-modules` key is correct here — several sibling packages shipped
 `py_modules` instead, which is not a valid key and fails the build. **Both**
@@ -384,8 +463,12 @@ modules must be listed now: with only `tiny_skill_lint` in the list, the
 scanner is not installed and `python -m tiny_skill_scan` fails on a fresh
 install even though the source is there.
 
+**`strict_yaml.py` (396 LOC) is new in 0.6.0** and is a **fourth**
+`py-modules` entry — it backs `E030`. If it is missing from `py-modules`,
+the install is incomplete and `E030` cannot fire.
+
 The two console scripts (`tiny-skill-lint`, `tiny-skill-scan`) were added
-in 0.4.0 and are unchanged in 0.5.0. On this host the module form (`python -m tiny_skill_lint`) was
+in 0.4.0 and are unchanged in 0.6.0. On this host the module form (`python -m tiny_skill_lint`) was
 what was actually run, because the package is not installed into the
 interpreter being used — see the verification table above.
 
