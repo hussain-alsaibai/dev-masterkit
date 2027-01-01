@@ -5,7 +5,10 @@ description: "Resolve a CONFLICTING external PR against a moved upstream - class
 
 # external-pr-rebase-and-maintenance — keep a shared PR mergeable without losing anyone's work
 
-**Last verified:** 2026-12-07
+**Last verified:** 2027-01-01 — the fork-ref rebase rule (Step 0b) and the
+bounty `/claim` marker rule were added and exercised on three real PRs
+(`xybrid#953`, `xybrid#971`, `brainapi2#272`) plus one bounty claim fix
+(`revert#706`). Previously verified 2026-12-07.
 
 A procedure for the maintenance half of an external contribution: a PR that is
 open, reviewed, and has gone `CONFLICTING` because upstream moved. The work was
@@ -26,6 +29,58 @@ gh pr view <n> --json headRefOid,mergeable,baseRefName,state
 Compare `headRefOid` to the SHA your plan expects to replace. If it is not
 that SHA, someone else is working here. See
 `prompts/check-whether-the-fix-already-landed.md`.
+
+## Step 0b — rebase the FORK ref, not your local clone (added 2027-01-01)
+
+**Added 2027-01-01.** Step 0 checks whether *someone else* is working here.
+This step checks whether **your own clone is the thing you are about to
+push**.
+
+**Your local clone is not the branch you are force-pushing.** On
+2027-01-01, rebasing three PRs, the xybrid pair hit this: the **local
+clone** of `xybrid` was at `a835fd2`, but the **fork branch head** was
+`74180963` — **4 commits ahead**, and those 4 commits contained the
+`--editor` fix.
+
+Rebasing the stale local branch produced a branch **without** the fix.
+Verified: `grep -c "editor --path"` returned **0**. The rebase succeeded,
+the force-push succeeded, and the fix was **gone from the PR**.
+
+```bash
+git fetch fork                          # <- the fork, not the local clone
+git fetch origin                        # <- upstream base
+git rev-parse HEAD                      # your local head
+git ls-remote fork refs/heads/<branch>  # the head you will actually push
+```
+
+If those two SHAs differ, your clone is stale — and stale is exactly what
+you must not rebase from.
+
+**Rebase the fork's ref, then prove the fix survived, before the
+force-push:**
+
+```bash
+git rebase origin/main <fork-ref>
+git grep -c "editor --path" <fork-ref>   # must be > 0
+```
+
+Grep for the **literal string of the fix**, not for the commit message. A
+rebase that resolves conflicts can drop a commit's content without
+reporting an error — and a reflog entry that still names the commit is not
+proof the content is there.
+
+**Push and verify the pushed head:**
+
+```bash
+git push --force-with-lease fork <fork-ref>:<branch>
+git ls-remote fork refs/heads/<branch>   # must match your new HEAD
+```
+
+**Take a backup branch before every force-push.** On 2027-01-01:
+`backup/feat-godot-local-model-dir-20270101`,
+`backup/feat-godot-smoke-20270101`, `backup/codex-cli-20270101`.
+
+See `prompts/rebase-the-fork-ref-not-your-local-clone.md`.
 
 ## Step 1 — read what upstream actually changed
 
@@ -191,3 +246,7 @@ honest; a PR you force-pushed 200 times is noise.
 | 2026-12-07 | `AgenticResourceRegistry#2027` | 45 commits behind `main`; CLA stuck `pending` | rebased onto `main` (7143ff49), 6 commits **re-authored** to `hussain-alsaibai`, CLA -> `success`, head `3306f53d`, `mergeable: true` |
 | 2026-12-07 | `Bearer/bearer#2080` | stale base (`main` from 2026-11-19) | rebased onto `main` (fe001dfa), `gofmt -l` clean, head `1e39c98f`, `mergeable: true` |
 | 2026-12-07 | `revertinc/revert#706` | upstream dormant since 2025-04, 10 competing PRs | **left open on purpose** — a rebase proves nothing there |
+| 2027-01-01 | `xybrid-ai/xybrid#953` | 21 behind; local clone at `a835fd2` vs fork head `74180963` (**4 ahead, held the fix**) | rebased the **fork ref** onto `1e17f8c4`, head `86addebf`; `editor --path` re-verified present |
+| 2027-01-01 | `xybrid-ai/xybrid#971` | 21 behind, same stale-clone trap | rebased the **fork ref** onto `1e17f8c4`, head `096e3506` |
+| 2027-01-01 | `Lumen-Labs/brainapi2#272` | 106 behind | rebased onto `f3ad37a`, head `71931e3`; blocked on `license/cla: pending` (**needs the human** — cla-assistant.io sign-in) |
+| 2027-01-01 | `revertinc/revert#706` | bounty claim gap — **no `/claim #372` marker** in the body | marker prepended via `gh api --method PATCH`; read back marker count **1**, body 2175 bytes, `updated_at` 2027-01-01T08:04:17Z |

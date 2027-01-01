@@ -284,6 +284,122 @@ the gateway when no cron job is running.
 reclaim, the remaining pressure is the gateway heap, and the fix is an
 operator-scheduled restart or a raised cgroup limit.
 
+### Three reclaim bugs found by measuring the routine itself (2027-01-01)
+
+**Added 2027-01-01.** The routine above ran, exited 0, and reported success
+while reclaiming far less than it should have. Three separate defects, each
+found by measuring rather than reading. The fixed script ships as
+`skills/health-monitor/reclaim-memory.sh` in this repo.
+
+**1. The eviction target was the wrong path.** Pass 1 listed
+`/home/node/venvs`. That path **exists and is empty** — 0 files, 1 MB. The
+real virtualenv tree is `/home/node/.venvs` (dot-prefixed): **272 MB across
+13,919 files**. The pass had been evicting a directory that held nothing
+while the 272 MB tree was never touched.
+
+A path that exists and is empty is the most dangerous kind of bug: it looks
+like it is doing the work. Prove identity with the inode, not the name:
+
+```bash
+du -sm /home/node/.venvs /home/node/venvs
+stat -c '%d %i %n' /home/node/.venvs /data/.venvs
+# 2049 5780285 /home/node/.venvs
+# 2049 5780285 /data/.venvs   <- same dev:inode: one tree, two paths
+```
+
+Six sibling toolchain roots were **not listed in either eviction pass at
+all** and are now covered: `.rustup` (**582 MB**), `.cargo` (58 MB),
+`.codex` (124 MB), `.claude` (71 MB), `.deno` (118 MB), `.npm-global`
+(25 MB).
+
+**2. The `/tmp` allowlist was a closed door.** `tmp_reclaim()` had a name
+allowlist holding exactly one entry (`node-compile-cache`) and
+`*) continue ;;` for everything else. But the guards *above* it — not
+protected, not held open by any process, not referenced by any cron job —
+were already doing the real safety work. The list was a second, redundant,
+completely closed filter sitting on top of guards that were fine.
+
+Result: `/tmp` held **208 MB of tmpfs** across ~20 scratch dirs and **none**
+of it was ever reclaimable.
+
+The fix replaces the list with an **age- and reference-based rule**: not
+protected, not process-held, not cron-referenced, not referenced by any
+workspace/repo script or doc, and **older than 12 hours** so a job's own
+scratch dir survives its run. `node-compile-cache` stays unconditional —
+the Node compile cache is safe to drop at any age. A matching loop now
+reclaims stale standalone *files* too (`/tmp/zig.tar.xz`, 45 MB, sat for a
+day).
+
+Verified after the fix: tmpfs **212M -> 116M** (345 MB reclaimed), `shmem`
+**165 MB -> 91 MB**. Kept `zig.tar.xz` and `tvl-venv` (both referenced) and
+`a.json` (referenced). Deleted the unreferenced dirs older than 12 h and the
+unreferenced old files.
+
+**3. The reference check scanned the tree once per candidate.** It ran
+`grep -rqsF "/tmp/$name" $REF_ROOTS` inside the loop: **~3.6 s per name**,
+26 candidates across 2 roots ≈ **90 seconds** of scanning inside a reclaim
+run. A reclaim run happens when the cgroup is already under pressure, and a
+scan that re-faults page cache is exactly what pushes it back up.
+
+Rewritten as **ONE pass** that extracts every `/tmp/<name>` occurrence and
+builds a sorted set the loop then tests against: **8 s total**, a **>10x**
+reduction. The set holds **~715 entries** for the workspace + repo roots.
+Most look like junk (`ComfyUI`, `DB-GPT`) but they are genuine `/tmp` paths
+recorded in old memory notes — and that is the point: **a superset protects
+more than it costs**.
+
+```bash
+grep -rhoE '/tmp/[A-Za-z0-9._-]+' $REF_ROOTS \
+  | sed -n 's#^\(/tmp/[A-Za-z0-9._-]*\).*$#\1#p' \
+  | sed -n 's#^/tmp/##p' | sort -u > "$REFSET"
+```
+
+Keep the 2026-12-31 grep lessons when rewriting this: **`--include` flags
+go BEFORE any `--` separator**, and **`.git` must be `--exclude-dir`'d**
+(scanning pack objects once hung for **28 minutes**).
+
+See `prompts/a-dot-prefixed-path-is-not-the-path-you-meant.md`,
+`prompts/a-filter-that-can-only-allow-one-thing-is-a-closed-door.md`, and
+`prompts/a-scan-once-not-per-name.md`.
+
+### The disk metric is host-wide, not ours (2027-01-01)
+
+**Added 2027-01-01.** `df` reports **87%** on `/`, `/data`, and `/home/node`
+— but all three are the **same** `/dev/sda1` (96 GB). Verified by inode:
+`/data` and `/home/node` are `dev 2049, inode 5242886`, the same mount seen
+twice, and a probe file written to `/data` is visible at `/home/node`. `/`
+is the container's own overlay, also backed by sda1.
+
+The device shows **83 GB used**. Our own tree is `du -sx /data` = **15 GB**,
+plus ~2 GB in the overlay-only portion. Roughly **66 GB of that 83 GB is
+not ours**.
+
+Consequence: the monitor's `diskThreshold: 90` is measured against a number
+we largely do not control, and `prune-disk.sh` cannot meaningfully move it.
+
+**That pruner is currently a no-op anyway.** Every path it prunes is
+missing: `/home/node/go/pkg/mod`, `/home/node/go-mod`,
+`/home/node/.cache/go-build`, `/home/node/.cache/node-gyp`,
+`/home/node/tmp/zigglobal`, `/home/node/tmp/zigcache`. The real caches
+moved to `/data/.cache/*` and total **8 MB**. The script exits 0 and the
+job reports `ok` while deleting nothing.
+
+And `go env GOMODCACHE` still *reports* `/home/node/go/pkg/mod` — a path
+that does not exist. **Do not trust a tool-reported path; `test -d` it
+first.**
+
+Before alerting on a shared-filesystem metric, ask whether the usage is
+ours. The honest container-side measurement is `du -sx --exclude=<shared
+mounts> /` for our own share; the owner has to look at the host for the
+rest.
+
+**Unverified:** that the other ~66 GB belongs to other containers
+specifically (vs. host processes or a stale mount). The container cannot
+see other containers' filesystems. The owner can confirm with
+`docker system df` or `du -x /` on the host.
+
+See `prompts/the-disk-metric-is-host-wide-not-ours.md`.
+
 ### Slab is reclaimed by deletion, and the counter is the only proof
 
 **Added 2026-12-31.** The reclaim routine above frees **page cache** and
@@ -408,6 +524,27 @@ const CONFIG = {
 ```
 
 ## Last verified
+
+2027-01-01 — the reclaim section above was re-measured live on this
+container after the three fixes. `/home/node/.venvs` **272 MB** across
+**13,919 files**; `/home/node/venvs` **1 MB** (exists, **empty** — the path
+the eviction pass used to name); `/home/node/.venvs` and `/data/.venvs` are
+both `dev 2049, inode 5780285` — **one tree, two paths** — while
+`/home/node/venvs` and `/data/venvs` are a different, empty tree (inode
+5244460). The six previously-unlisted toolchain roots measure `.rustup`
+**582 MB**, `.cargo` **58 MB**, `.codex` **124 MB**, `.claude` **71 MB**,
+`.deno` **118 MB**, `.npm-global` **25 MB**. The `/tmp` allowlist rewrite
+took tmpfs from **212M to 116M** (345 MB reclaimed) and `shmem` from
+**165 MB to 91 MB**; `zig.tar.xz` and `tvl-venv` were kept (both
+referenced) and `a.json` was kept (referenced). The reference scan went
+from **~3.6 s per name x 26 candidates (~90 s)** to a **single 8 s pass**
+producing a **~715-entry** set. Disk: `df -h /` -> `overlay 96G 84G 13G 87%`
+and `/dev/sda1 96G 84G 13G 87%` on `/home/node`; `du -sx /data` = **15 GB**
+against **83 GB** used on the shared device, leaving **~66 GB not ours**.
+`prune-disk.sh`'s six target paths are all missing and `go env GOMODCACHE`
+still reports a directory that does not exist. The fixed script ships as
+`skills/health-monitor/reclaim-memory.sh` in this repo (18,348 bytes, 375
+lines, `sh -n` clean).
 
 2026-12-31 — the slab section above was re-measured live on this container.
 `memory.max` **4294967296**, `memory.current` **4216979456** (98.2%),

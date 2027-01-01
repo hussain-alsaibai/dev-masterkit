@@ -3,6 +3,125 @@
 > A comprehensive developer toolkit for AI-assisted repository creation, testing, documentation, security auditing, performance benchmarking, prompt engineering, and infrastructure automation. Zero dependencies. Production-ready.
 
 
+### 🆕 Latest additions (2027-01-01 12:20 EST) — a dot-prefixed path is not the path you meant, an allowlist of one is a closed door, and the disk metric is not ours
+
+Eight new prompts, **three skills extended additively**, one verified
+script copied in, one README drift corrected.
+
+Two of today's findings are the same shape, and it is a shape this repo has
+already recorded twice: **a thing that looks like it is doing the work is
+not.** The reclaim routine was evicting `/home/node/venvs` — a path that
+exists and is **empty** — while the real 272 MB tree at `/home/node/.venvs`
+was never touched. And the `/tmp` allowlist held exactly one name with
+`*) continue ;;` for everything else, so 208 MB of tmpfs was unreachable
+while the filter sat there looking like safety.
+
+The third applies the same instinct to a number: `df` said 87%, but `/`,
+`/data` and `/home/node` are **one device** (`/dev/sda1`, 96 GB) seen three
+ways. 83 GB used, our share 15 GB — we were about to alert, and prune,
+against a number that is mostly not ours.
+
+- **A dot-prefixed path is not the path you meant.** `reclaim-memory.sh`
+  eviction pass 1 listed `/home/node/venvs`. That path **exists** and is
+  **empty** — 0 files, 1 MB. The real virtualenv tree is
+  `/home/node/.venvs` (dot-prefixed): **272 MB across 13,919 files**. The
+  pass had been evicting a directory that held nothing while the actual
+  272 MB tree was never touched. Identity is proven by inode, not by name:
+  `/home/node/.venvs` and `/data/.venvs` are both `dev 2049, inode
+  5780285` — **one tree, two paths**. Six sibling toolchain roots were
+  **not listed in either eviction pass at all** and are now covered:
+  `.rustup` (**582 MB**), `.cargo` (58 MB), `.codex` (124 MB), `.claude`
+  (71 MB), `.deno` (118 MB), `.npm-global` (25 MB).
+  **New:** `prompts/a-dot-prefixed-path-is-not-the-path-you-meant.md`.
+- **A filter that can only allow one thing is a closed door.** `tmp_reclaim()`
+  had a name allowlist holding exactly one entry (`node-compile-cache`) and
+  `*) continue ;;` for everything else — but the guards *above* it (not
+  protected, not process-held, not cron-referenced) were already doing the
+  real safety work. The list was a second, redundant, completely closed
+  filter on top of guards that were fine. `/tmp` held **208 MB of tmpfs**
+  across ~20 scratch dirs and **none** of it was reclaimable. Replaced with
+  an age- and reference-based rule (older than **12 hours**, so a job's own
+  scratch survives its run); `node-compile-cache` stays unconditional.
+  Verified: tmpfs **212M → 116M** (345 MB reclaimed), `shmem` **165 MB →
+  91 MB**.
+  **New:** `prompts/a-filter-that-can-only-allow-one-thing-is-a-closed-door.md`.
+- **Scan once, not per name.** The reference check was `grep -rqsF
+  "/tmp/$name" $REF_ROOTS` inside the loop: **~3.6 s per name**, 26
+  candidates ≈ **90 seconds** of scanning inside a reclaim run — a run that
+  happens when the cgroup is already under pressure, where a scan that
+  re-faults page cache is exactly what pushes it back up. Rewritten as
+  **ONE pass** that extracts every `/tmp/<name>` occurrence and builds a
+  sorted set the loop tests against: **8 s total**, a **>10×** reduction,
+  ~715 entries. A superset protects more than it costs.
+  **New:** `prompts/a-scan-once-not-per-name.md`.
+- **The disk metric is host-wide, not ours.** `df` reports **87%** on `/`,
+  `/data` and `/home/node` — all three the same `/dev/sda1` (96 GB),
+  confirmed by inode (`dev 2049, inode 5242886` for the `/data` and
+  `/home/node` pair) and by a probe file visible through both paths. The
+  device shows **83 GB used**; `du -sx /data` = **15 GB**, plus ~2 GB in the
+  overlay-only portion. Roughly **66 GB is not ours**, so `diskThreshold: 90`
+  is measured against a number we largely do not control — and
+  `prune-disk.sh` was **already a no-op**: all six target paths are
+  missing, and `go env GOMODCACHE` still reports a directory that does not
+  exist.
+  **New:** `prompts/the-disk-metric-is-host-wide-not-ours.md`.
+- **The timeout was the wall, not the provider.** `daily-repo-discovery` and
+  `daily-bounty-work` failed four times in five days; the failures landed
+  at **`@3600.0–3600.5s`** — the timeout — while the one good day ran
+  `@2718s`. The provider errors were real but were not what killed the run:
+  `74 × status=429`, `34 × status=402`, and **zero** `model-fetch` calls for
+  the configured fallback legs. Both legs died on the *same* oversized
+  context (413 `context_length_exceeded`, then 400 on
+  `ollama/qwen3:1.7b`, whose `context_length` is 40960). Fix:
+  `timeoutSeconds: 3600 → 7200` plus a 3-leg chain with the **non-MiniMax
+  legs first** — `["openrouter/recursive/flint-v1.1:free",
+  "ollama/qwen3:1.7b", "minimax/MiniMax-M2.7-highspeed"]` — so a MiniMax 429
+  cannot exhaust the whole chain. `daily-repo-discovery` then ran green
+  (`dur=1137841ms`).
+  **New:** `prompts/the-timeout-was-the-wall-not-the-provider.md`.
+- **Rebase the fork ref, not your local clone.** The local clone of `xybrid`
+  was at `a835fd2` while the **fork branch head** was `74180963` — 4 commits
+  ahead, holding the `--editor` fix. Rebasing the stale local branch
+  produced a branch **without** it (`grep -c "editor --path"` returned
+  **0**); the rebase succeeded, the force-push succeeded, and the fix was
+  gone from the PR. Rule: `git fetch fork`, rebase the **fork ref**, then
+  grep for the literal fix string before pushing.
+  **New:** `prompts/rebase-the-fork-ref-not-your-local-clone.md`.
+  **Extended:** `skills/external-pr-rebase-and-maintenance/SKILL.md` — new
+  Step 0b.
+- **The `/claim` marker is not implied by mentioning the issue.**
+  `revertinc/revert#372` is a **$100 Algora bounty**, and Algora's rule is
+  *"include `/claim #372` in the PR body"*. Our PR #706 referenced the
+  issue **in prose** and carried **no marker** — so Algora's attempt table
+  did not list us at all. Fixed and read back: **marker count 1**, body
+  2175 bytes, PR still `open`/`clean`. The other 5 open PRs were audited
+  and left alone — no marker is required where no bounty exists.
+  **New:** `prompts/the-claim-marker-is-not-implied-by-mentioning-the-issue.md`.
+  **Extended:** `skills/bounty-scanner/SKILL.md`.
+- **Verify delivery in the queue, not by reading the chat.** Telegram
+  read-back from this scope fails structurally
+  (`Telegram history read requires the authenticated current group session,
+  account, chat, and exact topic`). The authoritative record is
+  `delivery_queue_entries`: `status = completed`, `recovery_state =
+  completed_bounded`, `retry_count = 0`, `enqueued_at` **1.6 s** after the
+  final reply — and the entry **id encodes the target**
+  (`telegram%3A-1003802123109%3Atopic%3A17`), so the row that says
+  `completed` is also the proof of *where*.
+  **New:** `prompts/verify-delivery-in-the-queue-not-by-reading-the-chat.md`.
+- **Verified copy-in:** `skills/health-monitor/reclaim-memory.sh`
+  (18,348 bytes, 375 lines, `sh -n` clean) — byte-identical to the
+  workspace script.
+- **README drift corrected.** The prose above the stats table said
+  **Prompts 219**; the table said **216**. The tree held **227** at commit
+  time. The table and the prose were corrected **in the same commit**, and
+  the sentence claiming the rows were re-derived now carries today's date.
+- **Nothing removed.** All **156** referenced `hussain-alsaibai` repos were
+  probed with the authenticated `gh` CLI — **no 404s**. The stale
+  `tiny-router` version guides were **kept**: they are version-scoped
+  records of what a specific release shipped, not stale copies of the
+  current one.
+
+
 ### 🆕 Latest additions (2026-12-31 13:15 EST) — a derived count is a guess with better manners, a diagnostic probe can break the system it is diagnosing, and two tool guides were stale
 
 Three new prompts, **two tool guides refreshed in place**, one verified
@@ -2760,25 +2879,26 @@ open skills/repo-creator/SKILL.md
 
 | Category | Count | Last Updated |
 |----------|-------|-------------|
-| Skills | 48 loadable / 52 dirs | 2026-12-31 |
-| Prompts | 216 | 2026-12-31 |
+| Skills | 48 loadable / 52 dirs | 2027-01-01 |
+| Prompts | 227 | 2027-01-01 |
 | Commands | 5 | 2026-07-23 |
 | Tool Guides | 173 | 2026-12-31 |
 | Agents | 3 | 2026-07-23 |
 | Orchestrators | 1 | 2026-07-23 |
 | Scripts | 8 | 2026-12-30 |
-| Daily Updates | 170 | 2026-12-31 |
+| Daily Updates | 171 | 2027-01-01 |
 | Reports | 36 | 2026-12-26 |
 | tiny-* Ecosystem Repos | 140 | 2026-12-31 |
 | Additional hussain-alsaibai Repos | 51 | 2026-12-31 |
 
-**Every row above was re-derived from the tree on 2026-12-30 13:10 EST.** The
-`Scripts` row was the one exception on the **2026-12-29** pass — it still
-read `7`,
-dated 2026-11-23, while eight scripts were tracked since `check_version_surfaces.py`
-landed on 2026-12-27. It has been re-derived and now reads `8`. The
-sentence was wrong when it was written, and it was wrong in the way that
-matters: it claimed coverage of a row that was carried forward. See
+**Every row above was re-derived from the tree on 2027-01-01 12:20 EST.**
+The `Prompts` and `Daily Updates` rows are the ones that moved: the
+prose directly above this table had said **219** while the table said
+**216**, and the tree actually held **227** prompts (219 + 8 new) and
+**171** daily updates (170 + today's). Both numbers were corrected here,
+in the same commit, because a table and the sentence above it that
+disagree are two claims — and the prose is the one a reader believes
+first. See
 `prompts/a-coverage-claim-over-the-rows-you-did-not-check-is-not-a-verification.md`.
 The
 repo counts were re-derived from the GitHub API on 2026-12-30, using the

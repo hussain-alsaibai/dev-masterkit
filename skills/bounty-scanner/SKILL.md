@@ -292,6 +292,59 @@ Verified live on 2026-10-29:
 | caley-io (repo owner, not sponsor) | null -> fail open |
 | unknown org | null -> fail open |
 
+## The claim marker is not implied by mentioning the issue (2027-01-01)
+
+**Added 2027-01-01.** The section above is about reading *other people's*
+`/claim` markers to score competition. This is the other half: **our own**
+PR must carry the marker, or the claim never registers.
+
+The rule, quoted from Algora's own comment on `revertinc/revert#372`:
+
+> *"Create a pull request including `/claim #372` in the PR body to claim the
+> bounty."*
+
+**The gap found:** our PR `revertinc/revert#706` referenced issue #372 in
+prose but had **no `/claim` marker** in its body. Every competing Workday
+PR has it at the top of the body — #703, #711, #713, #715, #717, #718, #690
+all carry `/claim #372` (only #676 lacks it).
+
+Algora's attempt table on the issue tracks claims **by marker**: 🟢
+@bisgeario -> #658 (Reward link), 🔴 @ezhil56x -> WIP, 🟢 @maoshuorz -> #653
+(Reward link). **We were absent from that table entirely** — not "present
+but pending", absent.
+
+**Fix applied and verified:**
+
+```bash
+gh api --method PATCH repos/revertinc/revert/pulls/706 -F body=@new-body.md
+```
+
+prepending `/claim #372` + a blank line to the existing body. Read back:
+**marker count 1**, body 2175 bytes, PR still `open`/`clean`, `updated_at`
+2027-01-01T08:04:17Z.
+
+**The check, for every bounty-backed PR:**
+
+```bash
+gh api repos/<org>/<repo>/pulls/<pr> --jq '.body' | grep -c '^/claim #<issue>'
+```
+
+A count of **0** is a missing claim, no matter how clearly the body points
+at the issue.
+
+**Audit the other PRs too, and leave the non-bounty ones alone.** Algora
+audit of our other 5 open PRs — all clean, no change needed:
+`brainapi2#272` (#216), `xybrid#953` (#918), `xybrid#971` (#918),
+`bearer#2080`, `ARR#2027`. None of their issues carry an Algora/💎 bounty
+comment; their labels are `good first issue` / `help wanted` / `enhancement`
+/ `cli,tests`. **No marker is required there** — adding one is noise.
+
+**Unverified:** the Algora claimant table on `revertinc/revert#372` still did
+not list us after the marker was added. Two independent reads agree this is
+the platform's own rebuild lag. Not re-verified since 2027-01-01 08:1x UTC.
+
+See `prompts/the-claim-marker-is-not-implied-by-mentioning-the-issue.md`.
+
 ## A gate count measured before the gate ran (fixed 2026-11-30)
 
 The 2026-11-30 scan reported `scored_count: 0`, `top: []`, and
